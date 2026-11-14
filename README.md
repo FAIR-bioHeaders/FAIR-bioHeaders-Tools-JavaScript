@@ -114,10 +114,16 @@ to the commit and SHA-256 below; the digest is re-verified before anything reads
 them, and a draft that moved under this build is reported instead of being read
 quietly.
 
-| Draft | Owning repository | Pinned commit | SHA-256 of the pinned bytes |
-| --- | --- | --- | --- |
-| FHT | FHT-Specification | `226f923c28b680edb3c546e99a751482d06aef1a` | `59ad9641adcb0e5591045c2d894c066d1adc9984cca84c5ff6502f8dad88487e` |
-| FHGM | FHGM-Specification | `ac3d37b3033312844fc3151217731928ae33aa54` | `bf1553cac04dc88d8afaff1d39bc50360342e1ebedac4b73dfe3dff570ff410f` |
+| Draft | Owning repository | Contract commit | SHA-256 of the pinned contract | Suite commit | SHA-256 of the pinned suite manifest |
+| --- | --- | --- | --- | --- | --- |
+| FHT | FHT-Specification | `226f923c28b680edb3c546e99a751482d06aef1a` | `59ad9641adcb0e5591045c2d894c066d1adc9984cca84c5ff6502f8dad88487e` | `24d3b033ab951ef79ee9f6d17419d8ba700f1b0a` | `9b07179497bdc7247d6ead2404d9d5fdee48308a58b385bd4cd9a7e91450053a` |
+| FHGM | FHGM-Specification | `ac3d37b3033312844fc3151217731928ae33aa54` | `bf1553cac04dc88d8afaff1d39bc50360342e1ebedac4b73dfe3dff570ff410f` | `ac3d37b3033312844fc3151217731928ae33aa54` | `31f14f022ff0858191170d1c8285bd83c7f943d88fd8cebc70f11712525617db` |
+
+The contract and the suite are pinned apart because they move apart: the FHT contract
+pin predates that repository's rename of its provisional rule ids, so quoting
+`C1`/`C2`/`C3` while running the contract revision would describe one suite in the
+labels of another. `fht.json` is byte-identical at both revisions, so the split changes
+no contract byte.
 
 FHGM is not a header type at all: its records carry no `schema`, no
 `schemaVersion` and no checksum, and travel in the `x-fhgm-models` extension key of
@@ -197,11 +203,13 @@ fasta 98/98, gfa 56/56, fhp-fasta 36/36, fhgff3 38/38 — and **63 vectors are n
 run** (jsonld 37, microdata 26) because those reader paths are not implemented.
 They are reported as skipped with a reason, never as passes. With the V7 lane
 requested, the same reading path is exercised against the two development suites
-that own the drafts, read at the commits the contracts are pinned to: **91 draft
-vectors pass and 5 are not run** (FHT 65/65 at `226f923c`, or 66/66 at that
-repository's suite revision `24d3b033`, where the three contract rules carry their
-current `C1`/`C2`/`C3` labels instead of the retired `T1`/`T2`/`T3`; FHGM 26 pass with
-the 5 K4-dependent vectors not run), under
+that own the drafts — each repository at two revisions, the contract bytes at the
+commit they are pinned to and the suite at the commit that manifest is pinned to:
+**92 draft vectors pass and 5 are not run** (FHT 66/66 at the suite revision
+`24d3b033`, where the three contract rules carry their current `C1`/`C2`/`C3` labels
+instead of the retired `T1`/`T2`/`T3` — the pre-rename 65-vector suite is refused by
+the runner rather than reported under labels it does not use; FHGM 26 pass with the 5
+K4-dependent vectors not run), under
 `node scripts/capability/draft-vectors.mjs`. Those counts are draft evidence and
 are never added to the 291. Full breakdown, and
 the list of what is not implemented or claimed:

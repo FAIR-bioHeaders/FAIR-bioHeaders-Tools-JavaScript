@@ -38,7 +38,7 @@ import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 
 import { computeChecksum, digest } from '../../src/checksum.js';
 import { HeaderError } from '../../src/errors.js';
-import { draftEntry } from '../../src/drafts.js';
+import { draftEntry, vectorRules, verifySuiteManifest } from '../../src/drafts.js';
 import { decompress, inspectBytes } from '../../src/reader.js';
 import { selectSchema } from '../../src/selection.js';
 import { validateRecord } from '../../src/validate.js';
@@ -357,13 +357,28 @@ let VERBOSE = false;
 function runSuite(type, repoPath) {
   const entry = draftEntry(type);
   const layout = layoutFor(type, repoPath);
-  console.log(`\n=== ${type} draft suite, pinned at ${entry.repository} ${entry.commit.slice(0, 12)} (sha256 ${entry.sha256.slice(0, 12)}...) ===`);
+  // Fail closed on the suite identity before a single vector is read. The contract and
+  // the suite are pinned at different revisions on purpose, and a checkout of the wrong
+  // one is not a smaller sample - for FHT it is a suite whose rule ids this repository
+  // no longer uses, so every line of its evidence would be mislabelled.
+  const suite = verifySuiteManifest(repoPath, type);
+  if (suite.problems.length > 0) {
+    console.error(`\n=== ${type}: the suite in ${repoPath} is not the suite this build pins ===`);
+    for (const problem of suite.problems) console.error(`  ${problem}`);
+    console.error(
+      'the contract pin and the suite pin are separate revisions: check the contract out at the\n'
+      + `commit named as ${type.toLowerCase()}-commit (${entry.commit}) and the suite at\n`
+      + `${type.toLowerCase()}-suite-commit (${entry.suiteCommit}), then re-run. Nothing is reported as passed.`,
+    );
+    process.exit(2);
+  }
+  console.log(`\n=== ${type} draft suite, contract ${entry.repository} ${entry.commit.slice(0, 12)} (sha256 ${entry.sha256.slice(0, 12)}...), suite ${entry.suiteCommit.slice(0, 12)} (manifest sha256 ${entry.suiteManifestSha256.slice(0, 12)}...) ===`);
   if (!existsSync(layout.manifest)) {
     console.log(`${type}: no manifest.json at ${layout.manifest} - not run, nothing claimed`);
     return { pass: 0, fail: 0, notRun: 0 };
   }
   const manifest = JSON.parse(readFileSync(layout.manifest, 'utf8'));
-  console.log(`manifest vectors: ${manifest.vectors.length} (a draft suite, separate from the shared 291)`);
+  console.log(`manifest vectors: ${manifest.vectors.length} (a draft suite, separate from the shared 291); rule ids in use: ${suite.rules.join(', ')}`);
   let pass = 0;
   let fail = 0;
   let notRun = 0;
@@ -371,19 +386,33 @@ function runSuite(type, repoPath) {
   const failures = [];
   /** @type {string[]} */
   const skipped = [];
+  /** @type {Map<string, {pass: number, fail: number, notRun: number}>} */
+  const byRule = new Map();
   for (const vector of manifest.vectors) {
     const result = type === 'FHT' ? runFhtVector(vector, layout) : runFhgmVector(vector, layout);
     if (VERBOSE) console.log(`  ${result.outcome.padEnd(7)} ${vector.id.padEnd(44)} ${result.note}`);
+    const tally = { pass: 0, fail: 0, notRun: 0 };
+    for (const rule of vectorRules(vector)) {
+      const seen = byRule.get(rule) ?? { pass: 0, fail: 0, notRun: 0 };
+      seen[result.outcome === 'not-run' ? 'notRun' : result.outcome] += 1;
+      byRule.set(rule, seen);
+      tally[result.outcome === 'not-run' ? 'notRun' : result.outcome] += 1;
+    }
     if (result.outcome === 'pass') pass += 1;
     else if (result.outcome === 'not-run') {
       notRun += 1;
-      skipped.push(`  not-run ${vector.id} [${type}]: ${result.note}`);
+      skipped.push(`  not-run ${vector.id} [${type}] (${vectorRules(vector).join(',') || 'no rule id'}): ${result.note}`);
     } else {
       fail += 1;
       failures.push(`  ${vector.id} [${type}] ${vector.expected} (${result.note})\n    ${result.problems.join('\n    ')}`);
     }
   }
   console.log(`${type}: ${pass} pass, ${fail} fail, ${notRun} not-run`);
+  console.log(`per rule (a vector may cite more than one):`);
+  for (const rule of [...byRule.keys()].sort()) {
+    const seen = byRule.get(rule);
+    console.log(`  ${rule.padEnd(4)} ${seen.pass} pass, ${seen.fail} fail, ${seen.notRun} not-run`);
+  }
   if (skipped.length > 0) {
     console.log('not run, with the reason:');
     for (const line of skipped) console.log(line);

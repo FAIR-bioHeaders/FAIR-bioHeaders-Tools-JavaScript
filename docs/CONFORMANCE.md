@@ -141,41 +141,53 @@ can be done - and is, by `node scripts/capability/draft-vectors.mjs`, also run i
 against the pinned commits - is to read those repositories' own development suites
 through the lane and report them separately.
 
-| draft suite | contract pinned at | vectors at that commit | pass | fail | not run, and why |
-| --- | --- | --- | --- | --- | --- |
-| FHT (`FHT-Specification/conformance`) | contract `226f923c28b680edb3c546e99a751482d06aef1a`, sha256 `59ad9641adcb0e55…`; suite run at that same revision by CI, or at `24d3b033…` for the `C1`-`C3` labels | 65 (66 at the suite revision) | 65 (66) | 0 | none |
-| FHGM (`FHGM-Specification/development/conformance`) | `ac3d37b3033312844fc3151217731928ae33aa54`, sha256 `bf1553cac04dc88d…` | 31 | 26 | 0 | 5 - every vector whose verdict depends on K4, which resolves a `featureId` against the GFF3 feature layer this library does not read |
+| draft suite | contract pinned at | suite pinned at | vectors | pass | fail | not run, and why |
+| --- | --- | --- | --- | --- | --- | --- |
+| FHT (`FHT-Specification/conformance`) | `226f923c28b680edb3c546e99a751482d06aef1a`, sha256 `59ad9641adcb0e55…` | `24d3b033ab951ef79ee9f6d17419d8ba700f1b0a`, manifest sha256 `9b07179497bdc724…` | 66 | 66 | 0 | none |
+| FHGM (`FHGM-Specification/development/conformance`) | `ac3d37b3033312844fc3151217731928ae33aa54`, sha256 `bf1553cac04dc88d…` | same commit, manifest sha256 `31f14f022ff08581…` | 31 | 26 | 0 | 5 - every vector whose verdict depends on K4, which resolves a `featureId` against the GFF3 feature layer this library does not read |
 
-Two revisions are involved and they are not the same thing, so both are stated.
+Two revisions are involved and they are not the same thing, so both are pinned and both are checked, at their own revision:
 
-- The **contract** pin is `226f923c`. That is the revision whose `fht.json` bytes this
-  build compiles, and it is what CI clones and runs.
-- That repository's conformance suite moved on afterwards. At `226f923c` the suite has
-  **65 vectors** and labels its three contract rules **`T1`, `T2`, `T3`** - the
-  provisional ids that `FHT-Specification#36`/#38 later retired in favour of
-  `C1`/`C2`/`C3`. At the suite revision `24d3b033ab951ef79ee9f6d17419d8ba700f1b0a`
-  (manifest sha256 `9b07179497bdc7247d6ead2404d9d5fdee48308a58b385bd4cd9a7e91450053a`,
-  56250 bytes, both verified over HTTPS and from an independent archive of that
-  commit) the suite has **66 vectors** - the extra is `fht-fasta-parent-mixed-verdicts` -
-  and uses the `C1`/`C2`/`C3` ids.
+- The **contract** pin is `226f923c`. Those are the `fht.json` bytes this build
+  compiles, and CI checks the contract file out at that commit and digests it
+  (`node scripts/ci/draft-pins.mjs --check`).
+- The **suite** pin is `24d3b033ab951ef79ee9f6d17419d8ba700f1b0a`, one revision past
+  the contract pin and one behind that repository's `main`. The suite moved after the
+  contract did: at `226f923c` it holds **65 vectors** and labels its three contract
+  rules **`T1`, `T2`, `T3`** - the provisional ids `FHT-Specification#36`/#38 retired in
+  favour of `C1`/`C2`/`C3`. At `24d3b033` it holds **66 vectors** (the extra is
+  `fht-fasta-parent-mixed-verdicts`) under the current ids. CI checks the suite out
+  there and confirms its manifest digest (`--check-suite`).
+- The split is digest-safe and moves no contract byte: `fht.json` is identical at both
+  revisions (sha256 `59ad9641adcb0e5591045c2d894c066d1adc9984cca84c5ff6502f8dad88487e`,
+  29430 bytes, verified over HTTPS at each commit and from an independent archive).
+- `scripts/capability/draft-vectors.mjs` refuses to run a suite that is not the pinned
+  one, and refuses one that still carries a retired id, rather than reporting against
+  one revision and quoting the labels of another. Pointed at the `226f923c` suite it
+  exits 2 with that explanation, and reports nothing as passed; pointed at the pinned
+  suite it reports the 66 above.
 
-Both readings pass every vector they score: 65 of 65 at the contract pin (which is
-what CI reports), 66 of 66 at the suite revision and at that repository's current
-head. The rule *semantics* are the same across the rename; only the labels differ, and
-whichever id set is quoted describes the suite revision, never the contract revision.
+Both readings score every vector they accept - 65 of 65 at the contract revision, 66 of
+66 at the suite revision and at that repository's current head - and the rule
+*semantics* are the same across the rename. Only the labels differ, and whichever id
+set is quoted describes the suite revision, never the contract revision.
 
 Each of those rows is a *draft* result: it says the lane reads the pinned bytes and
 reports what the pinned contract and the drafted rules say. It is not a
 released-contract result, it is not added to the 228 above, and it is not support
-for either type. The FHT row covers C1 contract validation, C2 schema-URL closure,
-C3 parent-link verdicts (checked-pass, checked-fail and unchecked all reached), the
-R1-R15 header rules and the two V5 cases the suite includes; the FHGM row covers B1,
-K1, K2, K3, K5 and K6, with the predecessor verdicts exercised against the prior
-snapshots the suite names.
+for either type. The runner counts every vector by each rule id it cites, so the
+coverage is measured rather than asserted: on the FHT suite `C1` 22 pass, `C2` 3 pass,
+`C3` 6 pass (checked-pass, checked-fail and unchecked all reached), `V1` 3 and `V5` 2,
+alongside the `R1`-`R15` header rules; on the FHGM suite `B1` 2, `K1` 8 pass and 1 not
+run, `K2` 8 pass and 1 not run, `K3` 4, `K4` 0 pass and 5 not run, `K5` 4, `K6` 10, with
+the predecessor verdicts exercised against the prior snapshots the suite names.
 
 `node scripts/ci/draft-pins.mjs --check <FHT checkout> <FHGM checkout>` is what
-proves the bytes being read are the bytes the pin names; the CI job runs it against
-checkouts of the pinned commits, and it was verified locally to report `DRIFT` on a
+proves the contract bytes being read are the bytes the pin names, and
+`node scripts/ci/draft-pins.mjs --check-suite <FHT checkout> <FHGM checkout>` does the
+same job for the suite manifest - digest, vector count and rule ids, at the suite
+revision. The CI job runs both, each against a checkout of the revision it names, and
+`--check` was verified locally to report `DRIFT` on a
 stale checkout and `MATCH` on the pinned one.
 
 ## Accounting the suite

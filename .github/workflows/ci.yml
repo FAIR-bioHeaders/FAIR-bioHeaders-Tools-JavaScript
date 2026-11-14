@@ -129,16 +129,31 @@ jobs:
       # are public, and a full clone works whether or not the pinned commit is
       # reachable from their default branch. Nothing here writes to them, and no
       # credential is passed.
-      - name: Clone the two owning repositories at the pinned commits
+      #
+      # Two revisions per repository, because they answer two different questions. The
+      # contract commit is the bytes the lane compiles; the suite commit is the manifest
+      # whose rule ids and vector count this build quotes. For FHT they differ - the
+      # contract pin predates the C1-C3 rename (FHT-Specification#36/#38), so running the
+      # suite at the contract revision would execute the retired T1-T3 labels while
+      # reporting them under their replacements.
+      - name: Clone the two owning repositories
         run: |
           git clone --quiet "https://github.com/FAIR-bioHeaders/${{ steps.pins.outputs.fht-repo }}" .upstream/FHT-Specification
-          git -C .upstream/FHT-Specification checkout --detach --quiet "${{ steps.pins.outputs.fht-commit }}"
           git clone --quiet "https://github.com/FAIR-bioHeaders/${{ steps.pins.outputs.fhgm-repo }}" .upstream/FHGM-Specification
+      - name: Confirm the checked-out draft bytes still match this build's pin
+        run: |
+          set -e
+          git -C .upstream/FHT-Specification checkout --detach --quiet "${{ steps.pins.outputs.fht-commit }}"
           git -C .upstream/FHGM-Specification checkout --detach --quiet "${{ steps.pins.outputs.fhgm-commit }}"
           git -C .upstream/FHT-Specification rev-parse HEAD
           git -C .upstream/FHGM-Specification rev-parse HEAD
-      - name: Confirm the checked-out draft bytes still match this build's pin
-        run: node scripts/ci/draft-pins.mjs --check .upstream/FHT-Specification .upstream/FHGM-Specification
+          node scripts/ci/draft-pins.mjs --check .upstream/FHT-Specification .upstream/FHGM-Specification
+      - name: Confirm the checked-out suites match the suite pin, in the current rule labels
+        run: |
+          set -e
+          git -C .upstream/FHT-Specification checkout --detach --quiet "${{ steps.pins.outputs.fht-suite-commit }}"
+          git -C .upstream/FHGM-Specification checkout --detach --quiet "${{ steps.pins.outputs.fhgm-suite-commit }}"
+          node scripts/ci/draft-pins.mjs --check-suite .upstream/FHT-Specification .upstream/FHGM-Specification
       - name: Run both development suites through the lane
         run: node scripts/capability/draft-vectors.mjs --fht .upstream/FHT-Specification --fhgm .upstream/FHGM-Specification --verbose | tee draft-lane-evidence.txt
       - name: Upload the draft-lane evidence
