@@ -28,8 +28,53 @@ import { HeaderError } from './errors.js';
 import { loadSchema } from './registry.js';
 import { loadDraft } from './drafts.js';
 
+/**
+ * The `ajv` entry point this library validates on: the draft/2020-12 build.
+ *
+ * Exported rather than left inline because it is load-bearing. The released
+ * contracts declare `"$schema": "https://json-schema.org/draft/2020-12/schema"` and
+ * `fhgff3.json` uses `contains`/`minContains`, a 2019-09-and-later keyword; the plain
+ * `ajv` entry point is a draft-07 build, refuses the released bytes, and reads the
+ * cardinality rule differently where it does not refuse them.
+ */
+export const AJV_ENTRY = 'ajv/dist/2020';
+
+/**
+ * The configuration every contract in this library is compiled with.
+ *
+ * This object is the library's dialect guarantee, so it is a value rather than a
+ * call-site literal: `test/ajv-config.test.mjs` asserts it key by key, and
+ * `scripts/capability/ajv-dialect.mjs` builds its study instances from it through
+ * `createCompiler()`. A literal inside a private function can be edited without any
+ * test noticing - `strict: 'log'` in place of `strict: true` plus the two relaxations
+ * is behaviourally identical today, passes the whole suite, and silently voids the
+ * claim that this configuration was chosen deliberately against these bytes.
+ *
+ * `strictRequired` and `strictTypes` are off because ajv's default strict mode
+ * rejects the released `fhp.json` and `fhgff3.json` for two stylistic reasons (a
+ * version gate whose `if` lists `completeness` in `required` without redeclaring it
+ * in `properties`, and a `then` whose target property is a `$ref` without its own
+ * `type`). Both are compile-time style checks; neither changes what a record means.
+ * `strict` itself stays on so every other strict-mode violation is still an error, and
+ * `validateFormats` stays on because `format` is only an annotation in 2020-12: with
+ * it off, `dateCreated: "2022-13-45"` validates. See `docs/CAPABILITY.md`.
+ *
+ * @type {Readonly<import('ajv').Options>}
+ */
+export const AJV_CONFIG = Object.freeze({
+  strict: true,
+  strictRequired: false,
+  strictTypes: false,
+  validateFormats: true,
+  allowUnionTypes: true,
+  allErrors: false,
+});
+
+/** The `format` keywords asserted, from `ajv-formats`. */
+export const AJV_FORMATS = Object.freeze(['date', 'uri']);
+
 const require = createRequire(import.meta.url);
-const Ajv2020 = require('ajv/dist/2020').default;
+const Ajv2020 = require(AJV_ENTRY).default;
 const addFormats = require('ajv-formats').default;
 
 /**
@@ -69,29 +114,30 @@ let ajv = null;
 const compiled = new Map();
 
 /**
- * The shared `ajv` instance for released family contracts.
+ * A fresh `ajv` instance built from the configuration this library guarantees.
  *
- * `strictRequired` and `strictTypes` are off: `ajv`'s default strict mode
- * rejects the released `fhp.json` and `fhgff3.json` for two stylistic reasons
- * (a version gate whose `if` lists `completeness` in `required` without
- * redeclaring it in `properties`, and a `then` whose target property is a `$ref`
- * without its own `type`). Both are compile-time style checks; neither changes
- * what a record means. See `docs/CAPABILITY.md`.
+ * The capability study and the tests construct their instances through here rather
+ * than restating the literals, so a change to `AJV_CONFIG` changes the study too -
+ * the study measures the configuration in use, not a copy of it someone maintained
+ * by hand. Overrides are explicit and local: `createCompiler({ strict: 'log' })` says
+ * which property is being varied.
+ *
+ * @param {Partial<import('ajv').Options>} [overrides]
+ * @returns {import('ajv').default}
+ */
+export function createCompiler(overrides = {}) {
+  const instance = new Ajv2020({ ...AJV_CONFIG, ...overrides });
+  addFormats(instance, { formats: [...AJV_FORMATS] });
+  return instance;
+}
+
+/**
+ * The shared `ajv` instance every contract in this library is compiled on.
  *
  * @returns {import('ajv').default}
  */
 function compiler() {
-  if (ajv === null) {
-    ajv = new Ajv2020({
-      strict: true,
-      strictRequired: false,
-      strictTypes: false,
-      validateFormats: true,
-      allowUnionTypes: true,
-      allErrors: false,
-    });
-    addFormats(ajv, { formats: ['date', 'uri'] });
-  }
+  if (ajv === null) ajv = createCompiler();
   return ajv;
 }
 

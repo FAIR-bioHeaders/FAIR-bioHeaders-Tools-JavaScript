@@ -111,12 +111,41 @@ NOTE  ajv 8 default strict mode on the released fhp.json: strict mode: required
 
 and `strictTypes` similarly objects to `then: {properties: {completeness: …}}`
 whose target is a `$ref` without its own `type`. Both are compile-time style
-checks, not semantics, and `strict: 'log'` does not downgrade them — they still
-throw. So `src/validate.js` uses:
+checks, not semantics, so `src/validate.js` relaxes exactly those two keys and
+nothing else. Measured on `ajv` 8.20.0 against the vendored `fhp-1.2.json` and
+`fhgff3-1.2.json` (2026-11-14), which also settles what the relaxations are and
+are not worth:
+
+| configuration | released bytes |
+| --- | --- |
+| `strict: true, strictRequired: false, strictTypes: false` (this library) | compile |
+| `strict: true` with the two relaxations removed | **throw**: `required property "completeness" is not defined at "#/allOf/1/if"` (FHP) and `required property "genomeReference" is not defined at "#/anyOf/0"` (FHGFF3) |
+| `strict: false` | compile, complaints not shown |
+| `strict: 'log'`, relaxations kept | compile, the same complaints written to the log |
+| `strict: 'log'`, relaxations removed | **compile** — the complaints are logged, not thrown |
+
+An earlier revision of this document claimed `strict: 'log'` "does not downgrade
+them — they still throw". It does, and it did not survive contact with the
+configuration above: `'log'` turns a strict-mode error into a log line, which is
+the difference between a build that refuses these bytes and one that accepts them
+without saying anything.
+
+That last row is also why the configuration is a value rather than a call-site
+literal. Every other drift in the table fails the suite by itself, but replacing
+`strict: true` plus the two relaxations with `strict: 'log'` changes nothing a
+vector can observe — so `AJV_CONFIG` is exported and frozen, `test/ajv-config.test.mjs`
+asserts it key by key, and `scripts/capability/ajv-dialect.mjs` builds its instances
+from it through `createCompiler()` instead of restating it. Verified: with
+`strict: 'log'` written into `AJV_CONFIG`, `node scripts/check-test-report.mjs` exits
+1 with `hole: 1 test(s) failed: is exactly the documented six keys, and nothing
+else`; before this change the same mutation passed with exit 0.
+
+So `src/validate.js` uses:
 
 ```js
-new Ajv2020({ strict: true, strictRequired: false, strictTypes: false,
-              validateFormats: true, allowUnionTypes: true })
+export const AJV_CONFIG = Object.freeze({ strict: true, strictRequired: false,
+              strictTypes: false, validateFormats: true, allowUnionTypes: true,
+              allErrors: false });
 ```
 
 plus `addFormats(ajv, {formats: ['date', 'uri']})`. `allowUnionTypes` is needed
