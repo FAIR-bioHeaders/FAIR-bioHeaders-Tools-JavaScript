@@ -299,6 +299,43 @@ memory (`ajv` MIT, `ajv-formats` MIT, `js-yaml` MIT as of 2026-11-14). If a
 candidate dependency genuinely conflicts with MPL-2.0, raise it as a maintainer
 decision instead of resolving it silently.
 
+## Native language and dependency boundary
+
+This repository uses **Rust and JavaScript** for implementation, tests and
+executable CI validation logic, consistent with its current architecture.
+Native JavaScript/Node libraries and standard JavaScript build/test/package tools
+are permitted. The shared Rust core and its Rust dependencies are permitted where
+required; Rust need not become a dependency of an otherwise independent
+implementation, and JavaScript remains independent where current maintainer
+direction says so. Do not describe this repository as an implemented Rust binding
+or introduce one through documentation-only changes.
+
+GitHub Actions workflow YAML and ordinary runner/shell orchestration are
+permitted, but test harnesses, conformance runners, packaging checks and
+executable repository validation should use native JavaScript or shared Rust
+tooling. Building, running and testing this repository must not require Python or
+another unrelated language runtime merely to support its infrastructure.
+Authoritative shared conformance vectors may be reused as data; do not require
+another language's implementation to execute the native suite, and do not replace
+the shared vectors with weaker local substitutes.
+
+Future agents must identify and justify any proposed unrelated-language runtime
+dependency before introducing it, and record the justification in the relevant
+issue/PR.
+
+**Current compliance (documentation-only observation; this change does not remove
+gaps):** primary acceptance CI (`ci.yml` job "Native acceptance - Node ... no
+Python") is Node-only. Observed cross-language runtime dependencies exist in
+supplemental/reference paths: the `reference` CI job uses `actions/setup-python`
+and installs `fair-bioheaders==0.11.0`, and
+`scripts/capability/yaml-portability-differential.mjs` and
+`scripts/capability/toolkit-crosscheck.mjs` invoke Python via
+`FHR_PYTHON`/`python3`. These are currently labelled supplemental evidence, not
+primary acceptance. Bounded follow-up: keep supplemental Python differentials
+optional/non-blocking and not required for building, running or testing the
+repository; if maintainers want full boundary compliance for all CI jobs, replace
+or isolate them behind an explicitly optional, non-required native/Rust path.
+
 ## Deposition and archival
 
 The authoritative federation-wide strategy is
