@@ -301,17 +301,18 @@ decision instead of resolving it silently.
 
 ## Native language and dependency boundary
 
-This repository uses **Rust and JavaScript** for implementation, tests and
-executable CI validation logic, consistent with its current architecture.
-Native JavaScript/Node libraries and standard JavaScript build/test/package tools
-are permitted. The shared Rust core and its Rust dependencies are permitted where
-required; Rust need not become a dependency of an otherwise independent
+The native toolchain for this repository is **Rust and JavaScript** for
+implementation, tests and executable CI validation logic. JavaScript/Node is the
+current implementation, test and CI-validation language; no Rust code exists in
+this tree today. The shared Rust core and its Rust dependencies are permitted
+where required; Rust need not become a dependency of an otherwise independent
 implementation, and JavaScript remains independent where current maintainer
 direction says so. Do not describe this repository as an implemented Rust binding
 or introduce one through documentation-only changes.
 
-GitHub Actions workflow YAML and ordinary runner/shell orchestration are
-permitted, but test harnesses, conformance runners, packaging checks and
+Native JavaScript/Node libraries and standard JavaScript build/test/package tools
+are permitted. GitHub Actions workflow YAML and ordinary runner/shell orchestration
+are permitted, but test harnesses, conformance runners, packaging checks and
 executable repository validation should use native JavaScript or shared Rust
 tooling. Building, running and testing this repository must not require Python or
 another unrelated language runtime merely to support its infrastructure.
@@ -326,15 +327,21 @@ issue/PR.
 **Current compliance (documentation-only observation; this change does not remove
 gaps):** primary acceptance CI (`ci.yml` job "Native acceptance - Node ... no
 Python") is Node-only. Observed cross-language runtime dependencies exist in
-supplemental/reference paths: the `reference` CI job uses `actions/setup-python`
-and installs `fair-bioheaders==0.11.0`, and
-`scripts/capability/yaml-portability-differential.mjs` and
-`scripts/capability/toolkit-crosscheck.mjs` invoke Python via
-`FHR_PYTHON`/`python3`. These are currently labelled supplemental evidence, not
-primary acceptance. Bounded follow-up: keep supplemental Python differentials
-optional/non-blocking and not required for building, running or testing the
-repository; if maintainers want full boundary compliance for all CI jobs, replace
-or isolate them behind an explicitly optional, non-required native/Rust path.
+supplemental/reference and control paths: the `ci.yml` `reference` job uses
+`actions/setup-python` and installs `fair-bioheaders==0.12.0`;
+`scripts/capability/yaml-portability-differential.mjs` invokes the Python
+interpreter via `FHR_PYTHON`/`python3`, and
+`scripts/capability/toolkit-crosscheck.mjs` invokes the toolkit's Python CLI via
+`FHR_TOOLKIT_BIN`. `.github/workflows/declared-references.yml` also uses Python:
+`adapter-controls` runs on `pull_request` and `push` to `main` and executes
+`python -m unittest discover -s tests -p test_declared_references.py` and
+`python scripts/check_reference_controls.py`; `advisory` runs on
+`schedule`/`workflow_dispatch` and runs `python scripts/audit_declared_references.py`.
+These are currently labelled supplemental/reference/control evidence, not primary
+Node acceptance. Bounded follow-up: keep these Python paths optional/non-blocking
+and not required for building, running or testing the repository; if maintainers
+want full boundary compliance for all CI jobs, replace or isolate them behind an
+explicitly optional, non-required native JavaScript/Rust path.
 
 ## Deposition and archival
 
