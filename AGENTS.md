@@ -4,8 +4,7 @@
 
 The [Round 16 policy](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Specification/issues/211#issuecomment-7042896529)
 supersedes the former conditional agent-merge authorization of 2026-11-16/18 and
-the #268 authority links recorded under it. **Agents must never merge pull
-requests in this repository; a human performs every merge.** Do not enable
+the #268 authority links recorded under it. **Agents may merge only under the default gates and explicit human overrides in docs/AGENT-MERGE-POLICY.md; platform protections remain. A human may also merge directly. every merge.** Do not enable
 auto-merge, enter a merge queue, use another agent or service as a merge proxy,
 or push directly to the default branch as a substitute for merging a PR. Model
 review never grants an agent merge authority; preserve platform protections and
@@ -393,7 +392,7 @@ Project routing and completion: see [`docs/PROJECT-ROUTING.md`](https://github.c
   suggestions as required unless genuinely out of scope, and say why with a
   scoped follow-up link. Give an overall response even when no findings exist.
 - Never push directly to `main`. Merges are performed only by a human
-  maintainer (agents never merge, per the human-only merges section above);
+  maintainer (agents may merge only under docs/AGENT-MERGE-POLICY.md);
   adoption and publication keep separate gates.
 
 ## Local scope of this repository
