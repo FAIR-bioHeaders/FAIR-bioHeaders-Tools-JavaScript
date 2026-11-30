@@ -1,13 +1,9 @@
 {
-  "description": "Draft contracts this build can read ONLY through the explicitly requested rule-V7 lane. These are not released contracts: neither type has a row in the shared schemas/versions.json, a published schemaVersion of its own, a w3id URL or a release tag, and nothing in this file changes that. Each entry pins the exact bytes of one draft file by the commit of the development repository that owns the type and the SHA-256 of those bytes, which is how docs/SCHEMA-VERSIONS.md V7 requires a draft to be read: selection runs against the pinned bytes, never against a repository's main at run time. Two revisions are pinned per type and they are different things: `commit` is the revision of the contract bytes this library compiles and validates against, and `suiteCommit` is the revision of the owning repository's development conformance suite whose manifest `scripts/capability/draft-vectors.mjs` executes. They are separate keys because the two files move at different times, and because the suite carries the rule labels this file quotes: a claim about C1/C2/C3 is a claim about the suite revision, never about the contract revision. Where they are equal, `suiteCommit` repeats `commit` so the check is uniform. `src/drafts.js` re-verifies every digest the first time a draft is loaded and refuses to read on a mismatch. The lane is never the default: with no explicit user decision these files are not read at all and a draft citation is 'any other value' under V5, exactly as it was before the lane existed. This registry is deliberately separate from schemas/provenance.json, which lists released contracts only and stays that way.",
+  "description": "Development contracts read only through this consumer\u2019s explicit rule-V7 lane. The family has published FHT and native FHGM, but these development pins do not add released selection URLs or released registry rows here. Contract and suite revisions are independent last-touch commits with measured SHA-256 and sizes; local runtime uses pinned bytes, never live main. The lane stays default-off and warnings name exact pins; development suite results remain separate from the immutable shared291 acceptance baseline.",
   "rule": "docs/SCHEMA-VERSIONS.md rule V7 (FAIR-bioHeaders-Specification#221/#226, text published at tag v0.6.0)",
-  "scheduledPublication": {
-    "FHT": "v0.7.0",
-    "FHGM": "v0.8.0",
-    "note": "A scheduled future release is a decision about that type, not a licence to publish it here. Until the release lands these entries stay drafts: no schemaVersion claim, no fixed alias, no registry row, no support claim."
-  },
   "dialect": "https://json-schema.org/draft/2020-12/schema",
-  "retrieved": "2026-11-14",
+  "retrieved": "2026-11-20 deliberate user-authorized CI repair",
+  "retrievalMethod": "GitHub contents-API base64 blobs at file last-touch commits, verified by Git blob identity and byte-equal git --no-replace-objects show output; SHA-256 and size measured from those bytes. Current source receipts are retained in issue-review/r-js-ci-followup-20261120/source-pins.json.",
   "drafts": {
     "FHT": {
       "status": "draft",
@@ -15,22 +11,47 @@
       "repositoryUrl": "https://github.com/FAIR-bioHeaders/FHT-Specification",
       "sourcePath": "fht.json",
       "file": "fht-draft.json",
-      "bytes": 29430,
-      "sha256": "59ad9641adcb0e5591045c2d894c066d1adc9984cca84c5ff6502f8dad88487e",
-      "commit": "226f923c28b680edb3c546e99a751482d06aef1a",
+      "bytes": 35293,
+      "sha256": "b62c4e227042e162b43d2c461cfe6c3ece3806636ca88a4cf9b0b2f902fb1fc3",
+      "commit": "eb6c36d37771918a754d12719a29cad1876fb73c",
       "citation": "https://raw.githubusercontent.com/FAIR-bioHeaders/FHT-Specification/main/fht.json",
       "releaseTag": null,
       "w3id": null,
       "registryRow": null,
-      "suiteCommit": "24d3b033ab951ef79ee9f6d17419d8ba700f1b0a",
+      "suiteCommit": "e6ba1c737c9caddc53b99a4a107825d7a16a4765",
+      "suiteCommitNote": "Contract and suite each use their own source file last-touch commit. They move independently; both are verified before scoring, and runtime never fetches main.",
       "suiteManifest": "conformance/manifest.json",
-      "suiteManifestSha256": "9b07179497bdc7247d6ead2404d9d5fdee48308a58b385bd4cd9a7e91450053a",
-      "suiteManifestBytes": 56250,
-      "suiteVectors": 66,
-      "suiteRules": ["C1", "C2", "C3"],
+      "suiteManifestSha256": "d0147d3ad97c0fad0ede94ae76340632a86a160f566b01129e592e643fd77492",
+      "suiteManifestBytes": 89146,
+      "suiteVectors": 93,
+      "suiteRules": [
+        "C1",
+        "C2",
+        "C3"
+      ],
       "ownerIssue": "https://github.com/FAIR-bioHeaders/FHT-Specification/issues/10",
-      "verification": "Read from the FHT-Specification checkout with `git show <commit>:fht.json`; the same bytes are present at that repository's main head 156bda63bd6bbe0322bc6c5b8dcccdfad380655a (checked 2026-11-14, digest identical) and are fetched byte-equal over HTTPS from the pinned commit URL (200, 29430 bytes, sha256 59ad9641...). These are the re-pinned bytes: the released fair-bioheaders 0.11.0 wheel still bundles the previous draft (sha256 11c69d66...), so a differential against the installed toolkit compares against older draft bytes and is labelled accordingly. The suite is pinned apart from the contract: `conformance/manifest.json` at suiteCommit 24d3b033ab951ef79ee9f6d17419d8ba700f1b0a was fetched over HTTPS (200, 56250 bytes, sha256 9b07179497bdc7247d6ead2404d9d5fdee48308a58b385bd4cd9a7e91450053a) and re-read from an independent archive of the same commit (byte-equal); it declares 66 vectors whose contract rule labels are C1, C2 and C3. The contract pin 226f923c predates that rename (FHT-Specification#38), so its manifest is still the 65-vector T1/T2/T3 suite, and `fht.json` is byte-identical at both revisions (sha256 59ad9641..., 29430 bytes) - splitting the pins moves no contract byte.",
-      "note": "An FHT header is a FASTA `;~` block like FHR, so it shares the FASTA container; the type is decided by the record's own `schema` citation. Its development-suite rules are C1 (contract validation), C2 (schema-URL closure) and C3 (parent-link verification) - text in the FHT-Specification conformance README - and those ids exist only from the suite pin onward: the provisional T1/T2/T3 ids were retired by FHT-Specification#38, are not used in this repository, and `scripts/capability/draft-vectors.mjs` refuses to run a suite whose manifest still carries them. C2 is inside the pinned contract bytes; C3 is implemented here in src/parent-links.js."
+      "verification": "Deliberate user-authorized R/JS PR27 CI repair, 2026-11-20. Observed owning main 188bda6cde163a800e973b02ae788b8ae4ca119a; exact contract blob d5e10de814d8e4502d451ebd8bf7ee7c15d27e6f at last-touch eb6c36d37771918a754d12719a29cad1876fb73c, suite blob c398fd0b4ec6a0e1a15342892a03a41477e4eee8 at last-touch e6ba1c737c9caddc53b99a4a107825d7a16a4765. GitHub base64 source bytes matched content-addressed Git objects. Contract 35293 bytes SHA-256 b62c4e227042e162b43d2c461cfe6c3ece3806636ca88a4cf9b0b2f902fb1fc3; suite 89146 bytes SHA-256 d0147d3ad97c0fad0ede94ae76340632a86a160f566b01129e592e643fd77492. Prior measurements/pins remain in priorConsumerPin and parent aa166b9. Implementation counts and limitations are in docs/CONFORMANCE.md; these are not released support/adoption/publication claims.",
+      "note": "The explicit V7 FASTA lane selects the owning raw-main citation against these pinned bytes. C1 includes exact complete BUSCO component arithmetic outside JSON Schema. C2 is URL closure; C3 verifies supplied parent-file identity, never biological derivation. The four old promotion candidates have owning D3 accepted-file-identity-only dispositions in the refreshed manifest, not inferred review from a green consumer run.",
+      "previousPin": {
+        "asRecorded": "superseded by the coordinated re-pin of 2026-11-18; kept so the diff is auditable without git history",
+        "contractCommit": "226f923c28b680edb3c546e99a751482d06aef1a",
+        "contractSha256": "59ad9641adcb0e5591045c2d894c066d1adc9984cca84c5ff6502f8dad88487e",
+        "contractBytes": 29430,
+        "suiteCommit": "be9bcc825f55db92852fd882ffba4c1c214f53db",
+        "suiteManifestSha256": "9fd8c0b2a4638d5ddc0bf9b5d1e96c66778b26bcf8f93975aafb707d8f2b702c",
+        "suiteManifestBytes": 65615,
+        "suiteVectors": 72
+      },
+      "priorConsumerPin": {
+        "head": "aa166b9aa978de6965517dcccafd6d789adf2284",
+        "commit": "86438f21c3a17a58334c97aed4955be1a2393522",
+        "sha256": "4156353aa6d077fee2d2c69be4e17859b8e4f81bb10824f3c87f6701de196e7a",
+        "bytes": 34396,
+        "suiteCommit": "86438f21c3a17a58334c97aed4955be1a2393522",
+        "suiteManifestSha256": "e5a4a5d027259e29a7e3cfb42da5e1ef07fa78d4a0e604ef73f28b8e5a59a508",
+        "suiteManifestBytes": 76939,
+        "suiteVectors": 82
+      }
     },
     "FHGM": {
       "status": "draft",
@@ -38,32 +59,70 @@
       "repositoryUrl": "https://github.com/FAIR-bioHeaders/FHGM-Specification",
       "sourcePath": "development/model/fhgm-model.schema.json",
       "file": "fhgm-model-draft.json",
-      "bytes": 9564,
-      "sha256": "bf1553cac04dc88d8afaff1d39bc50360342e1ebedac4b73dfe3dff570ff410f",
-      "commit": "ac3d37b3033312844fc3151217731928ae33aa54",
+      "bytes": 11522,
+      "sha256": "b7075e5872e0a5ffce5ae61c590ce182f1f219fa269413cad3b1a966753cfeae",
+      "commit": "06176262f9824f26d974a15d8feeebde1fbeb0a8",
       "citation": "https://raw.githubusercontent.com/FAIR-bioHeaders/FHGM-Specification/main/development/model/fhgm-model.schema.json",
       "releaseTag": null,
       "w3id": null,
       "registryRow": null,
-      "suiteCommit": "ac3d37b3033312844fc3151217731928ae33aa54",
-      "suiteCommitNote": "Equal to `commit` by fact, not by convenience: at this revision FHGM-Specification's model contract and its development suite moved together, so the same checkout answers both pins. The key is stated anyway, so `scripts/capability/draft-vectors.mjs` and the CI job apply one rule to both types instead of a special case.",
+      "suiteCommit": "e8e26d7cb9024b83e474045291f56a46e57a1ecf",
+      "suiteCommitNote": "Contract and suite each use their own source file last-touch commit. They move independently; both are verified before scoring, and runtime never fetches main.",
       "suiteManifest": "development/conformance/manifest.json",
-      "suiteManifestSha256": "31f14f022ff0858191170d1c8285bd83c7f943d88fd8cebc70f11712525617db",
-      "suiteManifestBytes": 35269,
-      "suiteVectors": 31,
-      "suiteRules": ["B1", "K1", "K2", "K3", "K4", "K5", "K6"],
+      "suiteManifestSha256": "d42b621165951dc0eb94ec80ff1953aae72c62d668e7a88c5b48541e41d26a64",
+      "suiteManifestBytes": 113389,
+      "suiteVectors": 92,
+      "suiteRules": [
+        "B1",
+        "K1",
+        "K2",
+        "K3",
+        "K4",
+        "K5",
+        "K6"
+      ],
       "ownerIssue": "https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Specification/issues/204",
-      "verification": "Read from the FHGM-Specification checkout with `git show <commit>:development/model/fhgm-model.schema.json`; the same bytes are present at that repository's main head 52b07b7a640a6e037993d08f7c5700cc6c7929c5 (checked 2026-11-14, digest identical) and are fetched byte-equal over HTTPS from the pinned commit URL (200, 9564 bytes, sha256 bf1553ca...). FAIR-bioHeaders-Specification pins the same bytes for its CEDAR draft snapshot at templates/cedar/drafts/provenance.json (sha256 bf1553ca..., re-pinned by #237/#238), so this consumer and the publication authority agree on what the draft is. The suite manifest at the same revision was fetched over HTTPS (200, 35269 bytes, sha256 31f14f022ff0858191170d1c8285bd83c7f943d88fd8cebc70f11712525617db) and re-read from an independent archive of that commit (byte-equal); it declares 31 vectors labelled B1 and K1-K6, all of them `fhgff3` files that carry the records in `x-fhgm-models`.",
+      "verification": "Deliberate user-authorized R/JS PR27 CI repair, 2026-11-20. Observed owning main bebcc4dbcb113fdd64f8cfa69b07b8882e097286; exact contract blob 3b1c3754ee7fd045d37c648d1d626de3b9296682 at last-touch 06176262f9824f26d974a15d8feeebde1fbeb0a8, suite blob 2767e380eaa27bd0125e036ad9083c62fe066b22 at last-touch e8e26d7cb9024b83e474045291f56a46e57a1ecf. GitHub base64 source bytes matched content-addressed Git objects. Contract 11522 bytes SHA-256 b7075e5872e0a5ffce5ae61c590ce182f1f219fa269413cad3b1a966753cfeae; suite 113389 bytes SHA-256 d42b621165951dc0eb94ec80ff1953aae72c62d668e7a88c5b48541e41d26a64. Prior measurements/pins remain in priorConsumerPin and parent aa166b9. Implementation counts and limitations are in docs/CONFORMANCE.md; these are not released support/adoption/publication claims.",
       "transportOverlay": {
         "sourcePath": "development/model/fhgm-draft.schema.json",
         "file": "fhgm-transport-draft.json",
-        "bytes": 1363,
-        "sha256": "dd9f69274f26860bbfd71d0e8b2794420c5369fb5d40ce838fb6a9e6d5116e3d",
-        "commit": "ac3d37b3033312844fc3151217731928ae33aa54",
+        "bytes": 3191,
+        "sha256": "533b3120f4a86590f1b60a2175487597c99b646b3d092b7818b1f682c6cecf9b",
+        "commit": "019bc29e32ce225791053dd2ce323bb91f304ce1",
         "citation": "https://raw.githubusercontent.com/FAIR-bioHeaders/FHGM-Specification/main/development/model/fhgm-draft.schema.json",
-        "note": "Transport-only overlay: it pins one FHGFF3 file identity (the v0.5.0 URLs with schemaVersion 1.1, the only combination R15 admits extension fields for at that release) and requires a non-empty `x-fhgm-models` array. It says nothing about record contents: those are the model contract above. src/fhgm.js applies K1 from the published extension rule (docs/FORMAT.md R15: extension fields are admitted from FHGFF3 1.1, so a 1.2 header qualifies too) and offers `overlay: true` to apply the pinned overlay's narrower v0.5.0 pin instead, which is what the upstream FHGM checker does."
+        "note": "Transport-only overlay. The bytes moved in the historical 2026-11-18 re-pin: `d1619cce...`/2,613 B is superseded by `533b3120...`/3,191 B. It no longer pins one FHGFF3 file identity: FHGM-Specification#17 (maintainer dual-base decision of 2026-11-15) rewrote it as a closed `anyOf` of two branch pairings, and FHGM-Specification#26 (019bc29e, the overlay's own last-touched commit; byte-identical at the pinned 06176262) widened the v0.6.0 branch: the pairing is now the v0.5.0 citation set with `schemaVersion` '1.1', or the v0.6.0 citation set with '1.2' **or '1.1'** - the v0.6.0 release accepts 1.1 records per the shared docs/SCHEMA-VERSIONS.md - and the v0.6.0 URI set gained the raw tag URL under the FHR-Specification historical repository name, which the shared release recognises. A citation and a stated version that contradict each other (a v0.5.0 citation stating 1.2) stay rejected, and neither branch falls back to the other; `test/fhgm.test.mjs` covers the three admitted pairings, the contradiction and the inadmissible 1.0. FHGM carriers may now cite a release-tag URL of the *released* FHGFF3 contract - that is the carrier's own file identity under V2/V3, a released contract, and not a release form of the unreleased FHGM draft; the `fhr-specification-alias-v0.6.0` and `v0.6.0-citation-stating-1.1` vectors pin exactly that reading (rule V7 is about the draft's own citation, which stays raw-main-only). The overlay says nothing about record contents: those are the model contract above. It still requires a non-empty `x-fhgm-models` array of objects. This changes a documented divergence rather than recording a new number: `docs/CAPABILITY.md` and `src/fhgm.js` answered the pairing question for the two-branch overlay, and the pinned bytes now answer it for three pairings, which is why those rows and `test/fhgm.test.mjs` moved with this re-pin instead of being left to rot.",
+        "verification": "Overlay bytes unchanged; own last-touch019bc29e, byte-equal at FHGM contract06176262. No released registry or native model representation added."
       },
-      "note": "FHGM is not a file header type: an FHGM record carries no `schema`, no `schemaVersion` and no `checksum`. Records ride inside an FHGFF3 header under the R15 extension key `x-fhgm-models`, the file keeps its released FHGFF3 citation and is routed by V1 to V3, and the file checksum covers every record byte (R3). The V7 lane therefore selects only the contract applied to the records. Model-level rules K1-K6 and the boundary B1 are drafted in FHGM-Specification; src/fhgm.js implements K1, K2, K3, K5 and K6 and reports K4 (feature-target resolution) as not-supported-yet, because resolving a featureId needs the GFF3 feature layer, which this library's boundary assigns to gff3-validator."
+      "note": "This remains the historical opt-in x-fhgm-models transport, distinct from published native FHGM. Existing K1-K6/B1 coverage and feature-layer not-checked behavior remain; the refreshed owning suite measures them without adding vectors to the shared291.",
+      "previousPin": {
+        "asRecorded": "superseded by the coordinated re-pin of 2026-11-18; kept so the diff is auditable without git history",
+        "contractCommit": "ac3d37b3033312844fc3151217731928ae33aa54",
+        "contractSha256": "bf1553cac04dc88d8afaff1d39bc50360342e1ebedac4b73dfe3dff570ff410f",
+        "contractBytes": 9564,
+        "overlayCommit": "c503ecf38deaba289e8384124ee5e2b8e81b86f1",
+        "overlaySha256": "d1619cced91b4ef554853bf5512b5b4ad593b1dc571c2beacb5ee92466ea244a",
+        "overlayBytes": 2613,
+        "suiteCommit": "c503ecf38deaba289e8384124ee5e2b8e81b86f1",
+        "suiteManifestSha256": "0d2790151c4a29551e9b92fb6b3c3c62ea062f2889ffbd00b3c425e7b6da3458",
+        "suiteManifestBytes": 51114,
+        "suiteVectors": 43
+      },
+      "laneStanding": "Measured 2026-11-19 (Round 14 #23) against the same pinned bytes (suite 06176262, manifest e41f05fd\u2026): 62 pass / 0 fail / 0 not-run. The four expectations FHGM-Specification#29 added, named as failures in the verification above, are implemented in this build: K1 refuses a carrier whose cited schema URL is not a registered base release of the pinned overlay (raw main, v0.4.0, or missing); K4 targets only a root gene row \u2014 a Parent= with no value or a bare Parent token is indeterminate and rejects \u2014 and decodes row ID= over raw bytes with strict UTF-8, so an un-decodable escape such as %FF is unaddressable, while the record's featureId is compared as written; K3 compares modelIds after Unicode NFC normalisation, after the whole-record K2 pass and before per-record K4/K5. These implement the FHGM#29 reading of a DRAFT: FHGM-Specification#22/#27/#28/#32 remain open upstream and an accepted decision can move the expectations; this field names the bytes this build answers to, not a settled rule text. The 2026-11-18 verification above is retained as the dated measurement it was.",
+      "priorConsumerPin": {
+        "head": "aa166b9aa978de6965517dcccafd6d789adf2284",
+        "commit": "06176262f9824f26d974a15d8feeebde1fbeb0a8",
+        "sha256": "b7075e5872e0a5ffce5ae61c590ce182f1f219fa269413cad3b1a966753cfeae",
+        "bytes": 11522,
+        "suiteCommit": "06176262f9824f26d974a15d8feeebde1fbeb0a8",
+        "suiteManifestSha256": "e41f05fd8bb8b8ec175b0192b80832041c84e15c325876aa66a86ba6e59413ce",
+        "suiteManifestBytes": 69526,
+        "suiteVectors": 62
+      }
     }
+  },
+  "familyPublication": {
+    "FHT": "shared v0.7.0",
+    "FHGM": "shared v0.8.0 native model0.1",
+    "note": "Family publication is not consumer released-selection adoption."
   }
 }

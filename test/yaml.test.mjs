@@ -52,6 +52,26 @@ describe('R12 plain-scalar resolution', () => {
     }
   });
 
+  it('reads .nan, .inf and their signed forms only as whole scalars', () => {
+    // The YAML 1.1 NaN pattern was once unanchored at the start, so any plain
+    // scalar ending in ".nan" (release.nan, see build.NaN) was read as a float by
+    // the YAML 1.1 side and refused as non-portable. The toolkit's resolver
+    // anchors it, and so do these tables now.
+    for (const text of ['release.nan', 'see build.NaN', 'x.NAN', 'a.nan', 'release.inf', 'x-.inf', 'build+.Inf']) {
+      assert.equal(resolveYaml11(text).tag, 'str', `${text} is a string to YAML 1.1`);
+      assert.equal(resolveCore(text).tag, 'str', `${text} is a string to YAML 1.2`);
+      assert.equal(plainScalarIsPortable(text), true, `${text} must be accepted`);
+    }
+    for (const text of ['.nan', '.NaN', '.NAN', '.inf', '-.inf', '+.Inf', '.INF']) {
+      assert.equal(resolveYaml11(text).tag, 'float', text);
+      assert.equal(resolveCore(text).tag, 'float', text);
+    }
+    for (const text of ['.Nan', '.nAn', '-.nan', '+.nan', '.Inf.', '.infinity']) {
+      assert.equal(resolveYaml11(text).tag, 'str', text);
+      assert.equal(resolveCore(text).tag, 'str', text);
+    }
+  });
+
   it('flags a value that overflows to infinity (R13)', () => {
     assert.equal(plainScalarOverflows('1.7976931348623157e309'), true);
     assert.equal(plainScalarOverflows('1.5'), false);
@@ -83,6 +103,22 @@ describe('loadHeaderYaml', () => {
     assert.throws(() => loadHeaderYaml('genome: !x y'), /tag/);
   });
 
+  it('refuses a mapping key that is not a string, at any depth', () => {
+    for (const source of ['1: a', '1.5: a', '~: a', 'null: a', 'true: a', 'FALSE: a', '0x1f: a', 'x-k:\n  1: a', 'x-k: {~: a}', 'x-k: [{true: a}]', 'x-k: {: a}']) {
+      assert.throws(() => loadHeaderYaml(source), (error) => error instanceof HeaderError && /keys must be strings/.test(error.message), source);
+    }
+  });
+
+  it('accepts the same keys quoted', () => {
+    assert.deepEqual(loadHeaderYaml("'1': a\n'~': b\n\"true\": c").metadata, { 1: 'a', '~': 'b', true: 'c' });
+  });
+
+  it('treats only a plain << as a merge key', () => {
+    assert.throws(() => loadHeaderYaml('x-m: {<<: 1}'), /merge key/);
+    assert.deepEqual(loadHeaderYaml("x-m: {'<<': 1}").metadata, { 'x-m': { '<<': 1 } });
+    assert.deepEqual(loadHeaderYaml('x-m:\n  "<<": 1').metadata, { 'x-m': { '<<': 1 } });
+  });
+
   it('refuses a bare n: key, the historic defect (R12)', () => {
     assert.throws(() => loadHeaderYaml('n: value\ngenome: x'), /read differently/);
   });
@@ -102,7 +138,7 @@ describe('loadHeaderYaml', () => {
   });
 
   it('refuses a second document', () => {
-    assert.throws(() => loadHeaderYaml('a: 1\n---\nb: 2'), /one YAML document/);
+    assert.throws(() => loadHeaderYaml('a: 1\n---\nb: 2'), /R12/);
   });
 
   it('refuses nesting deeper than the reader limit', () => {
@@ -146,7 +182,26 @@ describe('untrusted-input handling', () => {
     assert.throws(() => loadHeaderYaml(wide), /node limit/);
   });
 
-  it('refuses a directive line in the header', () => {
-    assert.throws(() => loadHeaderYaml('%YAML 1.2\n---\na: 1'), /directive|not readable YAML/);
+  it('refuses %YAML and %TAG directives under adopted D10', () => {
+    for (const source of ['%YAML 1.2\n---\na: 1', '%YAML 1.1\n---\na: 1', '%TAG !e! tag:example.com,2000:\n---\na: 1']) {
+      assert.throws(() => loadHeaderYaml(source), /R12/, source);
+    }
+  });
+
+  it('still refuses a %YAML 2 directive and a tag a %TAG handle names', () => {
+    assert.throws(() => loadHeaderYaml('%YAML 2.0\n---\na: 1'), /not readable YAML/);
+    assert.throws(() => loadHeaderYaml('%TAG !e! tag:example.com,2000:\n---\na: !e!x 1'), /R12/);
+  });
+
+  it('preserves directive-like text within a block scalar', () => {
+    assert.equal(loadHeaderYaml('protocol: |\n  ---\n  %YAML 1.2\n').metadata.protocol, '---\n%YAML 1.2\n');
+  });
+
+  it('holds __proto__ inside an x- value as plain data, without touching any prototype', () => {
+    const { metadata } = loadHeaderYaml("x-p: {__proto__: {polluted: 1}, constructor: {prototype: {polluted: 1}}}");
+    assert.equal({}.polluted, undefined);
+    assert.deepEqual(Object.getOwnPropertyNames(metadata['x-p']), ['__proto__', 'constructor']);
+    assert.equal(Object.getPrototypeOf(metadata['x-p']), Object.prototype, 'an own __proto__ property is not the prototype');
+    assert.equal(Object.getPrototypeOf(metadata), Object.prototype);
   });
 });

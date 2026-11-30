@@ -17,8 +17,8 @@ them reports a pass it did not compute.
 
 ## (0) What the two drafts are, and what reading them does not mean
 
-FHT and FHGM are drafts with no released contract, no `schemaVersion` of their own
-in the registry, no w3id URL and no support claim. Rule V7 gives a reader one way
+This consumer exposes FHT and the historical FHGM extension only in development
+lanes, with no released selection in its registry and no released support claim. Rule V7 gives a reader one way
 to recognise them - an explicit opt-in lane, reading bytes pinned by commit and
 SHA-256, warning on every record - and this build implements that lane while
 keeping every one of those negatives true. `docs/MATRIX.md` states the resulting
@@ -31,12 +31,13 @@ Findings from executing the lane against the pinned bytes:
 | --- | --- |
 | Do the draft contracts need a different validator configuration? | No. Both declare `"$schema": …/draft/2020-12/schema`, both compile under the same `strict: true, strictRequired: false, strictTypes: false, validateFormats: true, allowUnionTypes: true` configuration the released bytes force, and both keep their remote-free `$ref` graphs local (29 refs in `fht.json`, 15 in the FHGM record contract, all `#/…`). |
 | Is `format` still asserted inside the lane? | Yes, and it is checked rather than assumed: a record with `dateCreated: "2022-13-45"` is refused by the pinned FHT contract with `/dateCreated: must match format "date" (format)`, and the same record with a valid date passes. |
-| Does the draft contract really close the schema URL (C2)? | Yes - an arbitrary URL fails `/schema: must match pattern …`, while the pinned raw-main citation passes the same pattern. |
-| Where is the lane stricter than the draft contract? | Here, and it matters. The pinned `fht.json` pattern also admits a release-tag citation of its own repository (`…/FHT-Specification/vX.Y.Z/fht.json`) and the alias-shaped form a published FHT URL would one day use (`…/fair-bioheaders/fht/vX.Y.Z`) - and neither of those forms exists yet, because the registry publishes no FHT release. V7 recognises the raw-main citation and nothing else, so those release-shaped values are not read as a draft at all: they stay "any other value" under V5 and are read as FHR, with the lane open or shut. The schema's own tolerance is not the reader's licence, and `test/draft-lane.test.mjs` asserts all six shapes. |
-| Does the FHGM transport overlay admit a current FHGFF3 header? | No, and this is a real divergence rather than a detail. The overlay pins the v0.5.0 FHGFF3 citation and `schemaVersion` `"1.1"` outright, so a `v0.6.0`/`1.2` header carrying `x-fhgm-models` fails the overlay while satisfying R15 (extension fields are admitted from 1.1). This build therefore applies the R15 reading by default and exposes the overlay verbatim as `checkFhgmModels(header, {overlay: true})`, so a caller reproducing the upstream checker's narrower verdict can. The difference is recorded here so the FHGM publication (`v0.8.0`) has to settle it deliberately. |
-| Does the FHGM record contract express everything the checker enforces? | Not entirely, and the same is true upstream: model-id uniqueness (K3), feature-target resolution (K4) and predecessor resolution (K6) are checker rules, not schema constraints. This build implements K3, K5 and K6 natively and declares K4 not-supported-yet, because resolving a `featureId` means reading the GFF3 feature layer, which belongs to gff3-validator. |
-| What does the lane refuse to do? | Read a draft whose bytes no longer match the recorded digest: `verifyDraftBytes()` and `loadDraft()` report the mismatch (`drafts/<file>: sha256 …, expected …; the draft moved and this build was not re-pinned`) instead of quietly choosing newer bytes. Verified locally by appending one byte to a copy of the overlay: `check:vendoring --drafts-only` exits 1, and exits 0 again once restored. |
+| Does the draft contract really close the schema URL (C2)? | Yes, and since the 2026-11-18 re-pin more tightly than before: `properties.schema` is now a **const** admitting only the raw-main citation (`/schema: must be equal to constant (const)` refuses an arbitrary URL, a release-tag URL or a w3id URL alike), while the pinned raw-main citation passes. Under the previous bytes it was a pattern that still admitted the tag and w3id forms. |
+| Where is the lane stricter than the draft contract? | It no longer has to be, and the row changed with the bytes. Until 2026-11-16 this build vendored an `fht.json` whose *pattern* admitted a release-tag citation of its own repository and a w3id-shaped URL - neither of which exists, because the registry publishes no FHT release - so the divergence lived here: V7 recognised the raw-main citation and nothing else, and those release-shaped values stayed "any other value" under V5, read as FHR with the lane open or shut. The re-pinned contract makes `properties.schema` a raw-main-only **const** (FHT-Specification#54), so the contract itself now rejects every release-shaped form; the suite pins that reading with `fht-fasta-schema-shared-raw-tag` and the w3id cases. The reader-side rule is unchanged and still independent: `test/draft-lane.test.mjs` asserts all six release-shaped URLs never select V7 whatever the contract says, because selection is the lane's own boundary, not the draft's. |
+| Does the FHGM transport overlay admit a current FHGFF3 header? | It does now, and that is a change of fact rather than of reading: the overlay this build vendored until 2026-11-16 pinned the v0.5.0 citation and `schemaVersion` `"1.1"` outright, so a `v0.6.0`/`1.2` carrier failed the overlay while satisfying R15, and this row recorded that divergence for the `v0.8.0` cycle to settle. FHGM-Specification#17 settled it the other way round, on 2026-11-15, and FHGM-Specification#26 widened it again: the overlay this build pins since the 2026-11-18 re-pin (sha256 `533b3120f4a86590…`, 3191 B, superseding `d1619cced91b4ef5…`, 2613 B) admits **either** released base as a closed pairing - the v0.5.0 citation set with 1.1, or the v0.6.0 citation set with 1.2 **or 1.1**, because the v0.6.0 release accepts 1.1 records per the shared docs/SCHEMA-VERSIONS.md, and its URI set carries the raw tag URL under the FHR-Specification historical repository name as the same release identity - and refuses a citation and a stated version that contradict each other (a v0.5.0 citation stating 1.2), with no fallback between the branches. So `overlay: true` is now the same width as the R15 reading on both bases, and what it adds is the pairing check R15 cannot make, because R15 reads only the stated version. It stays opt-in for that reason: the default verdict remains the published rule, not another repository's draft. `test/fhgm.test.mjs` asserts all three admitted pairings, the remaining contradiction and the inadmissible 1.0; upstream's `v0.6.0-citation-stating-1.1` and `fhr-specification-alias-v0.6.0` vectors pin the same reading. Note the carrier here cites a **released** FHGFF3 identity - a tag or w3id URL of a published contract is admissible; rule V7 forbids release forms for the unreleased *draft*, not for the released carrier underneath it. |
+| Does the FHGM record contract express everything the checker enforces? | Not entirely, and the same is true upstream: model-id uniqueness (K3), feature-target resolution (K4) and predecessor resolution (K6) are checker rules, not schema constraints. This build implements K3, K5 and K6 natively, and K4 against a feature layer: by default the lane indexes the enclosing file's own feature rows for two facts per row - `type` and `ID` (`src/features.js`) - and a caller holding the layer elsewhere injects `options.features` or the `geneIds` shorthand. With no layer K4 is `not-checked`, with an untrustworthy one `unchecked`, never a pass and never a rejection. SO terms, coordinates and biology still belong to gff3-validator: reading two columns resolves a pointer and judges no feature. |
+| What does the lane refuse to do? | Read a draft whose bytes no longer match the recorded digest: `verifyDraftBytes()` and `loadDraft()` report the mismatch (`drafts/<file>: sha256 …, expected …; the draft moved and this build was not re-pinned`) instead of quietly choosing newer bytes. Verified locally by appending one byte to a copy of the overlay: `check:vendoring --drafts-only` exits 1, and exits 0 again once restored. And the draft-lane runner now checks those digests itself, once, before it reads a single vector: it refuses with exit 2 and prints `NOTHING SCORED`. That guard was added because the per-reading refusal, on its own, was caught inside the vector loop and turned into "this file is invalid" - a run that exited 1 having printed `FHGM: 4 pass, 39 fail` against a tampered contract, four of them right for the wrong reason. A count with rows that are correct for reasons the build cannot name is not evidence, so it is not printed. |
 | Does any of this move the default? | No. `test/goldens/default-gate.json` holds a per-vector digest of all 291 shared vectors plus the three examples, captured from the pre-lane tree through the public API (`node scripts/golden-default-off.mjs print` → aggregate `cefb059e520e76fe49321e3015b525f68e883429f0bbf88cbed5beb0ae503baf`), and `test/default-gate.test.mjs` fails on any difference. The aggregate after the lane landed is the same digest, which is the byte-identity claim in one line. |
+| Does anything notice when a pin stops describing the draft? | Two things, at two different scopes. `src/drafts.js` re-verifies every digest before a read, so a vendored file that no longer matches its own registry entry is refused (`docs/CONFORMANCE.md`, "Draft-lane evidence"). And `node scripts/ci/draft-pin-freshness.mjs` asks the question the first one cannot: does the owning repository's **live default branch** still hold the bytes this build names? It digests five targets now - `fht.json`, the FHT suite manifest, `fhgm-model.schema.json`, the FHGM suite manifest and the FHGM transport overlay - and prints `MATCH` or `DRIFT` for each. Run here on 2026-11-16 after the re-pin: `5 pinned target(s) compared: match 5`, exit 0, with both nonsense-path controls answering 404 as they must. The same script run from the pre-re-pin tree (`origin/main` at `d8552f6`) reported `4 pinned target(s) compared: match 2, drift 2` and exited 1 - the FHT suite manifest and the FHGM transport overlay had both moved upstream while this build still described the old bytes - and the fourth target that would have been the FHGM suite manifest did not exist, because that registry stated no FHGM suite pin to check. So the re-pin both repaired two drifts and added a fifth probe: there is now a live claim to compare for every pinned file. It is advisory and it repairs nothing: a draft is allowed to move, so CI runs it as a `continue-on-error` job that can never redden the released-contract result, and re-pinning stays a deliberate, reviewed commit. The run reports inconclusive (exit 2), with no verdict at all, if the control fails, if a request cannot be completed, if a URL redirects instead of serving, or if this build's own `drafts/` copies disagree with `drafts/provenance.json`. Note what "match" does not mean: it says the pin describes the owning repository's current default branch, and it says nothing about whether that branch is stable. Both drafts are actively moving - FHT-Specification#8's boxes 3, 4, 6 and 7 are open - so a second re-pin pass is expected, and a green freshness run today is not a promise about tomorrow. |
 
 ## Environment
 
@@ -48,7 +49,7 @@ Findings from executing the lane against the pinned bytes:
 | `js-yaml` | 5.5.0 (MIT) |
 | reference toolkit | `fair-bioheaders` 0.11.0 from PyPI (no `direct_url.json`: index-installed, not a checkout), Python 3.15.0 |
 | contracts | FAIR-bioHeaders-Specification `v0.6.0` (`fhr.json` `694ab5af…`, `fhp.json` `92a0b3cb…`, `fhgff3.json` `1942be4c…`), `main` at `a60bc02` schema-identical to the tag |
-| pinned drafts (V7 lane only) | FHT: FHT-Specification `226f923c28b680edb3c546e99a751482d06aef1a`, `fht.json`, sha256 `59ad9641adcb0e55…`, 29430 B. FHGM: FHGM-Specification `ac3d37b3033312844fc3151217731928ae33aa54`, `development/model/fhgm-model.schema.json`, sha256 `bf1553cac04dc88d…`, 9564 B, plus its transport overlay `development/model/fhgm-draft.schema.json`, sha256 `dd9f69274f26860b…`, 1363 B |
+| pinned drafts (V7 lane only) | Deliberately refreshed 2026-11-20; independent contract/suite last-touch commits, exact SHA-256, byte counts and measured 93-vector FHT / 92-vector FHGM evidence are recorded in [CONFORMANCE.md](CONFORMANCE.md) and `drafts/provenance.json`. FHT C1 exact arithmetic is an owning-reader predicate in addition to JSON Schema. Released schemas and default selection remain unchanged. |
 
 All three dependency versions are exact pins in `package.json`, not ranges, so a
 future `npm install` on a clean tree gets what was measured here.
@@ -92,10 +93,17 @@ of passing it:
   the dialect is not a formality.
 - `format` is an annotation in 2020-12: with `validateFormats: false`,
   `dateCreated: "2022-13-45"` and `relatedLink: ["not a URI"]` both pass. This
-  library therefore asserts `date` and `uri` through `ajv-formats`, as
-  `docs/SCHEMA-VERSIONS.md` requires, and confirms that R14's accepted schemes
-  (`urn:`, `doi:`, `ftp://`) survive `format: uri` while `javascript:` stays
-  schema-valid and only warns.
+  library therefore asserts `date` through `ajv-formats` and `uri` through its
+  own RFC 3986 grammar (`src/uri.js`), as `docs/SCHEMA-VERSIONS.md` requires, and
+  confirms that R14's accepted schemes (`urn:`, `doi:`, `ftp://`) survive
+  `format: uri` while `javascript:` stays schema-valid and only warns. The
+  `ajv-formats` 3.0.1 `uri` check was replaced on 2026-11-18 because it refuses a
+  URI whose hier-part is empty (`urn:`, `doi:`, `mailto:`, `x:`), which RFC 3986
+  allows and the toolkit accepts (jsonschema's checker, through `rfc3987`'s `URI`
+  rule). Measured against `rfc3987` 1.3.8 on 45,673 generated strings: no
+  disagreement. The one difference kept on purpose: `rfc3987` anchors with
+  Python's `$`, which also matches before a final line feed, so the toolkit
+  accepts `"https://example.org/\n"`; this library does not.
 - NaN and ±Infinity reaching the validator are refused, in ranged and un-ranged
   fields alike; the reader also refuses them before validation (R13), because
   `docs/FORMAT.md` says a range check is not the mechanism to rely on.
@@ -109,50 +117,66 @@ NOTE  ajv 8 default strict mode on the released fhp.json: strict mode: required
       "…/main/fhp.json#/allOf/1/if" (strictRequired)
 ```
 
-and `strictTypes` similarly objects to `then: {properties: {completeness: …}}`
-whose target is a `$ref` without its own `type`. Both are compile-time style
-checks, not semantics, so `src/validate.js` relaxes exactly those two keys and
-nothing else. Measured on `ajv` 8.20.0 against the vendored `fhp-1.2.json` and
-`fhgff3-1.2.json` (2026-11-14), which also settles what the relaxations are and
-are not worth:
+and `strictTypes` objects to `then: {properties: {completeness: …}}` whose target
+is a `$ref` without its own `type`:
 
-| configuration | released bytes |
-| --- | --- |
-| `strict: true, strictRequired: false, strictTypes: false` (this library) | compile |
-| `strict: true` with the two relaxations removed | **throw**: `required property "completeness" is not defined at "#/allOf/1/if"` (FHP) and `required property "genomeReference" is not defined at "#/anyOf/0"` (FHGFF3) |
-| `strict: false` | compile, complaints not shown |
-| `strict: 'log'`, relaxations kept | compile, the same complaints written to the log |
-| `strict: 'log'`, relaxations removed | **compile** — the complaints are logged, not thrown |
-
-An earlier revision of this document claimed `strict: 'log'` "does not downgrade
-them — they still throw". It does, and it did not survive contact with the
-configuration above: `'log'` turns a strict-mode error into a log line, which is
-the difference between a build that refuses these bytes and one that accepts them
-without saying anything.
-
-That last row is also why the configuration is a value rather than a call-site
-literal. Every other drift in the table fails the suite by itself, but replacing
-`strict: true` plus the two relaxations with `strict: 'log'` changes nothing a
-vector can observe — so `AJV_CONFIG` is exported and frozen, `test/ajv-config.test.mjs`
-asserts it key by key, and `scripts/capability/ajv-dialect.mjs` builds its instances
-from it through `createCompiler()` instead of restating it. Verified: with
-`strict: 'log'` written into `AJV_CONFIG`, `node scripts/check-test-report.mjs` exits
-1 with `hole: 1 test(s) failed: is exactly the documented six keys, and nothing
-else`; before this change the same mutation passed with exit 0.
-
-So `src/validate.js` uses:
-
-```js
-export const AJV_CONFIG = Object.freeze({ strict: true, strictRequired: false,
-              strictTypes: false, validateFormats: true, allowUnionTypes: true,
-              allErrors: false });
+```text
+strict mode: missing type "object" for keyword "properties" at "#/allOf/1/then/properties/completeness" (strictTypes)   # fhp-1.2.json
+strict mode: missing type "array" for keyword "contains" at "#/anyOf/1/properties/derivedFrom" (strictTypes)            # fhgff3-1.2.json
 ```
 
-plus `addFormats(ajv, {formats: ['date', 'uri']})`. `allowUnionTypes` is needed
-because the contracts use `type` arrays (the legacy software string-or-array
-field). Vendored copies share one `$id` — their raw-main URL — so `ajv` refuses a
-second `addSchema`; each copy is compiled with `$id` removed and keyed by type and
-release. The files on disk keep their released bytes, which is what
+Both are compile-time style checks, not semantics, so `src/validate.js` relaxes
+exactly those two keys and nothing else. Measured on `ajv` 8.20.0 against the
+vendored `v0.6.0` bytes, with `ajv`'s `logger` captured so "it compiled" and "it
+compiled and said nothing" are separate answers (2026-11-14):
+
+| configuration | the released bytes |
+| --- | --- |
+| `strict: true` + `strictRequired: false` + `strictTypes: false` (**this library**) | FHR, FHP, FHGFF3 compile, 0 complaints |
+| `strict: true`, relaxations not applied | FHP **throws** `required property "completeness" is not defined at "#/allOf/1/if" (strictRequired)`; FHGFF3 **throws** `required property "genomeReference" is not defined at "#/anyOf/0" (strictRequired)`; FHR compiles |
+| `strictTypes: true` with `strictRequired` still relaxed | FHP and FHGFF3 **throw** the `strictTypes` complaints quoted above |
+| `strict: false` | compiles, complaints not produced |
+| `strict: 'log'`, relaxations kept | compiles, **0 complaints** — indistinguishable from this library on these bytes |
+| `strict: 'log'`, relaxations not applied | compiles, 5 complaints logged for FHP and 11 for FHGFF3 — **not** thrown |
+
+An earlier revision of this document said `strict: 'log'` "does not downgrade them —
+they still throw". It does. `ajv` 8's `checkStrictMode` throws only when the mode is
+the boolean `true`; for any other truthy mode it calls `logger.warn`. That row is
+also the reason the configuration is a value rather than a call-site literal. Every
+other drift you can inject into it is visible to a test — a draft-07 entry point,
+`validateFormats: false`, or either relaxation removed all fail loudly — but
+`strict: 'log'` alongside the two explicit relaxations changes nothing a vector can
+observe: with it written into `AJV_CONFIG`, `node scripts/check-test-report.mjs`
+reported `441 leaf tests, passed 378, failed 0` and exit 0 before this was
+defended. So the configuration is exported and frozen and the study reads it from
+the export:
+
+```js
+export const AJV_ENTRY = 'ajv/dist/2020';
+export const AJV_CONFIG = Object.freeze({ strict: true, strictRequired: false,
+  strictTypes: false, validateFormats: true, allowUnionTypes: true, allErrors: false });
+export const AJV_FORMATS = Object.freeze(['date', 'uri']);
+export function createCompiler(overrides = {}) { /* the only construction site */ }
+```
+
+`test/ajv-config.test.mjs` asserts the value key by key, asserts that an un-relaxed
+strict violation is still *thrown* rather than logged (on a schema carrying an
+unknown keyword, which is where `true` and `'log'` differ), and asserts that
+`scripts/capability/ajv-dialect.mjs` imports the configuration instead of restating
+it. Until now that script wrote the same literals out at four of its five 2020-12
+construction sites (and a partial fifth for the strict-mode counterfactual), and none
+of the five carried `allErrors`, so its results described a configuration the library
+did not use. With the export in place the study prints the object it measured
+(`configuration under study — src/validate.js AJV_CONFIG: {...}`) and its 55 checks
+are unchanged in outcome. Verified: `strict: 'log'` written into `AJV_CONFIG` now
+exits 1 with `AJV_CONFIG.strict must be the boolean true, not "log"` and
+`AJV_CONFIG must make an un-relaxed strict violation an error, saw compiled in
+silence (and 1 complaint(s) logged)`.
+
+`allowUnionTypes` is needed because the contracts use `type` arrays (the legacy
+software string-or-array field). Vendored copies share one `$id` — their raw-main URL
+— so `ajv` refuses a second `addSchema`; each copy is compiled with `$id` removed and
+keyed by type and release. The files on disk keep their released bytes, which is what
 `npm run check:vendoring` verifies.
 
 ## (ii) SHA-512/256 is native, and byte-equal to the reference
@@ -230,7 +254,7 @@ tables now do instead:
 | `._0` | 1.1 float (its fraction pattern admits a leading `_`) | read as a string | YAML 1.1's float patterns are transcribed from PyYAML's resolver, which requires a digit after the point |
 | `+.5`, `-.5` | 1.1 float | refused | 1.1's float pattern needs digits before the point in that form, so it reads a string and disagrees with 1.2 |
 | `=` | 1.1 str | refused | 1.1's `value` resolver tag is kept distinct, so the dialects disagree |
-| `<<` in value position | 1.1 str | refused | 1.1's `merge` resolver tag is kept distinct; in key position it is refused as an R8 merge key first |
+| `<<` in value position | 1.1 str | refused | 1.1's `merge` resolver tag is kept distinct; a plain `<<` in key position is refused as an R8 merge key first, and a quoted `'<<'` key is an ordinary string, as in the toolkit |
 | `1.7976931348623157e309` (a value that overflows to infinity) | `js-yaml`'s core float tag refuses the overflow, so the borrowed pair disagreed in the mirror image of the toolkit's direction | refused | the outcome happened to agree by accident of one library's tables; `plainScalarOverflows` now refuses it explicitly under R13, which says a value that overflows to infinity is invalid, so the refusal no longer depends on which way a resolver happens to fall |
 
 So both tables are written out there from the dialects themselves — YAML 1.2 core

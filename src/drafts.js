@@ -13,6 +13,13 @@
  *   SHA-256 of the exact bytes, recorded in `drafts/provenance.json` and
  *   re-verified the first time a draft is loaded, so selection can never run
  *   against a moving `main`;
+ * - two revisions are pinned per draft, and they are different claims. `commit`
+ *   pins the contract bytes this module compiles; `suiteCommit` plus
+ *   `suiteManifestSha256` pin the development conformance suite whose manifest
+ *   `scripts/capability/draft-vectors.mjs` executes. Both are surfaced on the
+ *   entry (`draftEntry()`) and through `draftSuitePin()`, and the suite pair is
+ *   verified against a checkout by `scripts/ci/suite-pin.mjs`. A pin nothing
+ *   reads is documentation, not a control;
  * - every record read through the lane carries a loud warning naming the draft,
  *   its commit and its digest, and saying the result is not a
  *   released-contract result;
@@ -59,77 +66,12 @@ export const draftProvenance = JSON.parse(readFileSync(PROVENANCE_PATH, 'utf8'))
 export const DRAFT_TYPES = Object.freeze(Object.keys(draftProvenance.drafts));
 
 /**
- * Rule ids a development suite no longer uses, by type, with what replaced them.
- *
- * A suite pin and a label claim have to be checked together: quoting `C1`/`C2`/`C3`
- * while executing a manifest that still says `T1`/`T2`/`T3` produces evidence about
- * one revision described in the words of another. FHT-Specification#38 retired the
- * provisional `T` ids on 2026-11-14, before any external citation of them, because
- * in a transcriptome suite they misread as base-position notation.
- *
- * @type {Record<string, Record<string, string>>}
- */
-export const RETIRED_SUITE_RULES = Object.freeze({
-  FHT: Object.freeze({ T1: 'C1', T2: 'C2', T3: 'C3' }),
-});
-
-/** Where each retirement was decided, so a failure message cites its own repository's record. */
-const RETIRED_SUITE_RULE_REFS = Object.freeze({
-  FHT: 'FHT-Specification#36/#38',
-});
-
-const COMMIT_RE = /^[0-9a-f]{40}$/;
-const DIGEST_RE = /^[0-9a-f]{64}$/;
-
-/**
- * The assertion that a registry row states both pins well enough to be evidence.
- *
- * Checked when the row is read, not when a suite happens to be run: a lane that can
- * be opened with an unverifiable suite pin is a lane that will one day report
- * against whatever revision was lying around.
- *
- * @param {string} type
- * @param {Record<string, unknown>} row
- * @param {string} field
- */
-function assertSuitePin(type, row, field) {
-  const problem = (message) => {
-    throw new HeaderError(`drafts/provenance.json: ${type} ${field} ${message} (rule V7)`, { rule: 'V7', field: `drafts.${type}.${field}` });
-  };
-  const suiteCommit = row.suiteCommit;
-  const manifest = row.suiteManifest;
-  const digest = row.suiteManifestSha256;
-  const vectors = row.suiteVectors;
-  const rules = row.suiteRules;
-  if (typeof suiteCommit !== 'string' || !COMMIT_RE.test(suiteCommit)) problem('suiteCommit must be a full 40-character commit');
-  if (typeof manifest !== 'string' || manifest.length === 0 || manifest.startsWith('/') || manifest.includes('..')) {
-    problem('suiteManifest must be a relative path inside the owning repository');
-  }
-  if (typeof digest !== 'string' || !DIGEST_RE.test(digest)) problem('suiteManifestSha256 must be a SHA-256 of the manifest bytes');
-  if (!Number.isInteger(vectors) || vectors <= 0) problem('suiteVectors must be a positive integer');
-  if (!Array.isArray(rules) || rules.length === 0 || rules.some((rule) => typeof rule !== 'string')) {
-    problem('suiteRules must list the rule ids that manifest uses');
-  }
-  const retired = RETIRED_SUITE_RULES[type] ?? {};
-  const stale = rules.filter((rule) => Object.hasOwn(retired, rule));
-  if (stale.length > 0) problem(`suiteRules still names ${stale.join(', ')}, retired in favour of ${stale.map((r) => retired[r]).join(', ')}`);
-}
-
-/**
  * @typedef {object} DraftEntry
  * @property {'FHT'|'FHGM'} type
  * @property {'draft'} status always `draft`: a published contract leaves this lane
  * @property {string} citation the raw-main URL of the repository that owns the type
  * @property {string} repository development repository that owns the type
- * @property {string} commit the pinned revision of that repository's contract bytes
- * @property {string} suiteCommit the pinned revision of that repository's development suite,
- *   which is not the same question as the contract and moves separately (for FHT the
- *   contract pin predates the T1-T3 to C1-C3 rename of FHT-Specification#38, so running
- *   the suite at the contract revision would silently run retired labels)
- * @property {string} suiteManifest path of the suite manifest inside that checkout
- * @property {string} suiteManifestSha256 digest of the pinned suite manifest bytes
- * @property {number} suiteVectors the vector count that manifest declares
- * @property {string[]} suiteRules the contract rule ids that manifest uses
+ * @property {string} commit the pinned revision of that repository
  * @property {string} sha256 digest of the exact vendored bytes
  * @property {string} file vendored file name inside `drafts/`
  * @property {string} path absolute path of the vendored file
@@ -137,8 +79,81 @@ function assertSuitePin(type, row, field) {
  * @property {null} releaseTag a draft has no release tag, by rule
  * @property {null} w3id a draft has no w3id URL, by rule
  * @property {null} registryRow a draft has no `schemas/versions.json` row, by rule
+ * @property {string|null} suiteCommit revision of the owning repository whose
+ *   **development conformance suite** this build's draft-lane evidence is a claim
+ *   about, or null when the registry states none. This is a different revision from
+ *   `commit`, which pins the contract bytes: the two files move at different times,
+ *   and a claim about the suite's rule labels is a claim about the suite revision.
+ *   Where they are equal, `drafts/provenance.json` repeats the value so the check is
+ *   uniform.
+ * @property {string|null} suiteManifest that suite's manifest, relative to the owning
+ *   repository, or null when no suite pin is stated
+ * @property {string|null} suiteManifestSha256 digest of those manifest bytes, or null
+ *   when no suite pin is stated
+ * @property {number|null} suiteManifestBytes byte count the registry records with it
+ * @property {number|null} suiteVectors vector count the registry records with it
+ * @property {readonly string[]|null} suiteRules rule ids the suite labels its vectors
+ *   with at that revision, or null when no suite pin is stated
  * @property {DraftEntry} [overlay] FHGM only: the transport overlay pinned beside it
  */
+
+/**
+ * @typedef {object} SuitePin
+ * @property {boolean} stated whether the registry states a suite pin at all
+ * @property {boolean} partial whether it states one field of a pin and not another,
+ *   which is a registry defect rather than an absence
+ * @property {string|null} commit
+ * @property {string|null} manifest
+ * @property {string|null} sha256
+ * @property {number|null} bytes
+ * @property {number|null} vectors
+ * @property {readonly string[]|null} rules
+ * @property {string} type
+ * @property {string|null} repository
+ */
+
+/** The fields that together make a suite pin a claim; a subset of them is not one. */
+const SUITE_PIN_FIELDS = ['suiteCommit', 'suiteManifest', 'suiteManifestSha256'];
+
+/** Syntactic provenance completeness; actual bytes are checked by suite-pin.mjs. */
+export function isCompleteSuitePin(pin) {
+  return typeof pin.commit === 'string' && pin.commit.length === 40 && /^[0-9a-f]{40}$/.test(pin.commit)
+    && typeof pin.manifest === 'string' && pin.manifest.trim().length > 0
+    && typeof pin.sha256 === 'string' && pin.sha256.length === 64 && /^[0-9a-f]{64}$/.test(pin.sha256);
+}
+
+/**
+ * The suite pin this build states for a draft, in the shape `scripts/ci/suite-pin.mjs`
+ * verifies a checkout against.
+ *
+ * Surfaced rather than left in the JSON because a pin nothing reads is documentation,
+ * not a control: `suiteCommit` and `suiteManifestSha256` sat in `drafts/provenance.json`
+ * with no consumer anywhere in `src/`, `scripts/` or `test/`, which is how the
+ * draft-lane run came to report a suite revision it had never checked.
+ *
+ * @param {string} type
+ * @returns {SuitePin} `stated: false` for a draft with no suite pin, never undefined
+ */
+export function draftSuitePin(type) {
+  const row = draftProvenance.drafts[type];
+  if (row === undefined) {
+    return { type, repository: null, stated: false, partial: false, commit: null, manifest: null, sha256: null, bytes: null, vectors: null, rules: null };
+  }
+  const present = SUITE_PIN_FIELDS.filter((field) => row[field] !== undefined && row[field] !== null);
+  const complete = isCompleteSuitePin({ commit: row.suiteCommit, manifest: row.suiteManifest, sha256: row.suiteManifestSha256 });
+  return {
+    type,
+    repository: row.repository ?? null,
+    stated: complete,
+    partial: present.length > 0 && !complete,
+    commit: row.suiteCommit ?? null,
+    manifest: row.suiteManifest ?? null,
+    sha256: row.suiteManifestSha256 ?? null,
+    bytes: typeof row.suiteManifestBytes === 'number' ? row.suiteManifestBytes : null,
+    vectors: typeof row.suiteVectors === 'number' ? row.suiteVectors : null,
+    rules: Array.isArray(row.suiteRules) ? Object.freeze([...row.suiteRules]) : null,
+  };
+}
 
 /**
  * @param {string} type
@@ -147,18 +162,13 @@ function assertSuitePin(type, row, field) {
 export function draftEntry(type) {
   const row = draftProvenance.drafts[type];
   if (row === undefined) return undefined;
-  assertSuitePin(type, row, '');
+  const pin = draftSuitePin(type);
   const built = {
     type,
     status: row.status,
     citation: row.citation,
     repository: row.repository,
     commit: row.commit,
-    suiteCommit: row.suiteCommit,
-    suiteManifest: row.suiteManifest,
-    suiteManifestSha256: row.suiteManifestSha256,
-    suiteVectors: row.suiteVectors,
-    suiteRules: Object.freeze([...row.suiteRules]),
     sha256: row.sha256,
     file: row.file,
     path: join(DRAFT_DIR, row.file),
@@ -167,6 +177,12 @@ export function draftEntry(type) {
     releaseTag: row.releaseTag ?? null,
     w3id: row.w3id ?? null,
     registryRow: row.registryRow ?? null,
+    suiteCommit: pin.commit,
+    suiteManifest: pin.manifest,
+    suiteManifestSha256: pin.sha256,
+    suiteManifestBytes: pin.bytes,
+    suiteVectors: pin.vectors,
+    suiteRules: pin.rules,
   };
   if (row.transportOverlay !== undefined) {
     const overlay = row.transportOverlay;
@@ -330,114 +346,4 @@ export function verifyDraftBytes(dir = DRAFT_DIR) {
     }
   }
   return problems;
-}
-
-/**
- * @typedef {object} SuiteCheck
- * @property {string} type
- * @property {string} path the manifest read, absolute
- * @property {string|null} expected the pinned manifest digest
- * @property {string|null} actual the digest of the bytes read
- * @property {number|null} vectors how many vectors that manifest declares
- * @property {string[]} rules the rule ids it uses
- * @property {string[]} problems one line per defect; empty when the suite is the pinned one
- */
-
-/**
- * The content checks on a suite manifest, given its bytes.
- *
- * Split out from `verifySuiteManifest` so the checks themselves are testable without
- * an upstream checkout: a digest mismatch and a retired rule id are different facts and
- * a caller benefits from hearing both.
- *
- * @param {import('./drafts.js').DraftEntry} entry the pinned entry describing the suite
- * @param {Buffer|string} bytes the manifest bytes
- * @param {{digest: string|null}} [state] the digest already computed by the caller
- * @returns {{problems: string[], vectors: number|null, rules: string[]}}
- */
-export function suiteManifestProblems(entry, bytes, state = {}) {
-  const problems = [];
-  if (state.digest !== null && state.digest !== undefined && state.digest !== entry.suiteManifestSha256) {
-    problems.push(
-      `${entry.type}: the suite manifest digests to ${state.digest}, not the pinned ${entry.suiteManifestSha256} (suiteCommit ${entry.suiteCommit}); the lane would run a suite other than the one this build describes`,
-    );
-  }
-  let manifest;
-  try {
-    manifest = JSON.parse(bytes.toString('utf8'));
-  } catch (error) {
-    problems.push(`${entry.type}: the suite manifest is not readable as JSON: ${error.message}`);
-    return { problems, vectors: null, rules: [] };
-  }
-  if (!Array.isArray(manifest.vectors)) {
-    problems.push(`${entry.type}: the suite manifest declares no 'vectors' array`);
-    return { problems, vectors: null, rules: [] };
-  }
-  const rules = Object.keys(manifest.rules ?? {});
-  if (manifest.vectors.length !== entry.suiteVectors) {
-    problems.push(`${entry.type}: the suite manifest declares ${manifest.vectors.length} vectors, this build pins ${entry.suiteVectors} at ${entry.suiteCommit}`);
-  }
-  const missing = entry.suiteRules.filter((rule) => !rules.includes(rule));
-  if (missing.length > 0) {
-    problems.push(`${entry.type}: the suite manifest at ${entry.suiteCommit} does not define ${missing.join(', ')}, which this build's pin names`);
-  }
-  const retired = RETIRED_SUITE_RULES[entry.type] ?? {};
-  const stale = rules.filter((rule) => Object.hasOwn(retired, rule));
-  if (stale.length > 0) {
-    problems.push(
-      `${entry.type}: the suite manifest still uses the retired ids ${stale.join(', ')} (replaced by ${stale.map((rule) => retired[rule]).join(', ')} in ${RETIRED_SUITE_RULE_REFS[entry.type] ?? 'the owning repository'}); this build describes its draft evidence in the current labels, so this checkout is not the pinned suite`,
-    );
-  }
-  return { problems, vectors: manifest.vectors.length, rules };
-}
-
-/**
- * Check a development-suite manifest in a caller-supplied checkout against this build's suite pin.
- *
- * This is the check that keeps a label claim honest. `drafts/provenance.json` quotes rule ids
- * (FHT `C1`/`C2`/`C3`, FHGM `B1`/`K1`-`K6`) and a vector count, and those belong to the **suite**
- * revision, not to the contract revision; a suite read at the wrong commit either fails silently
- * or, worse, passes while being described in labels it does not contain. So the manifest is
- * digested against the pin, its rule vocabulary is compared with the pinned one, retired ids are
- * refused, and the vector count is taken from the file rather than asserted by the caller.
- *
- * @param {string} checkout the path of a checkout of the repository that owns the type
- * @param {string} type
- * @returns {SuiteCheck}
- */
-export function verifySuiteManifest(checkout, type) {
-  const entry = draftEntry(type);
-  const path = join(checkout, entry.suiteManifest);
-  const check = {
-    type,
-    path,
-    expected: entry.suiteManifestSha256,
-    actual: null,
-    vectors: null,
-    rules: [],
-    problems: [],
-  };
-  if (!existsSync(path)) {
-    check.problems.push(`${type}: ${entry.suiteManifest} is not present in ${checkout}; the suite pin cannot be confirmed`);
-    return check;
-  }
-  const bytes = readFileSync(path);
-  check.actual = createHash('sha256').update(bytes).digest('hex');
-  const content = suiteManifestProblems(entry, bytes, { digest: check.actual });
-  check.vectors = content.vectors;
-  check.rules = content.rules;
-  check.problems.push(...content.problems);
-  return check;
-}
-
-/**
- * The rule ids a suite vector cites, from whichever field that manifest uses.
- *
- * @param {Record<string, unknown>} vector
- * @returns {string[]}
- */
-export function vectorRules(vector) {
-  const rules = Array.isArray(vector.rules) ? vector.rules : [];
-  const single = typeof vector.rule === 'string' ? [vector.rule] : [];
-  return [...new Set([...rules, ...single])];
 }

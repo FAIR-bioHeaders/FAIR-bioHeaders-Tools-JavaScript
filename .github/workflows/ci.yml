@@ -54,7 +54,9 @@ jobs:
       - name: Native acceptance, accounted (zero tests, missing vectors and unexplained skips all fail)
         run: node scripts/check-test-report.mjs --json test-report.json
       - name: Shared conformance vectors, per-format table
-        run: node scripts/run-conformance.mjs | tee conformance-table.txt
+        run: |
+          set -euo pipefail
+          node scripts/run-conformance.mjs | tee conformance-table.txt
       - name: Upload the native test report and the vector table
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -86,11 +88,12 @@ jobs:
         with:
           python-version: '3.13'
       - name: Install the reference toolkit at the version the shared CI pins
-        # fair-bioheaders 0.11.0 is the first release that bundles v0.6.0, and the
-        # version FAIR-bioHeaders-Specification's conformance job installs.
+        # fair-bioheaders 0.12.0 is the version FAIR-bioHeaders-Specification's
+        # conformance job installs (conformance/toolkit-pin.json on its main, read
+        # 2026-11-18). It bundles v0.6.0, the release the vendored vectors come from.
         run: |
           python -m venv "$RUNNER_TEMP/fhr-reference"
-          "$RUNNER_TEMP/fhr-reference/bin/python" -m pip install "fair-bioheaders==0.11.0"
+          "$RUNNER_TEMP/fhr-reference/bin/python" -m pip install "fair-bioheaders==0.12.0"
       - name: Install exact dependency pins
         run: npm ci --ignore-scripts
       - name: Capability (iii) - YAML stage against bioheaders.load_yaml + check_finite
@@ -101,6 +104,49 @@ jobs:
         env:
           FHR_TOOLKIT_BIN: ${{ runner.temp }}/fhr-reference/bin
         run: node scripts/capability/toolkit-crosscheck.mjs conformance
+
+  # Draft-pin freshness. Advisory, and it gates nothing.
+  #
+  # `draft-pins.mjs --check`, below in the draft-lane job, compares the pinned digests
+  # against a checkout of the owning repository AT the pinned commit. That is the
+  # acceptance-relevant question for the lane. This job asks the different one the lane
+  # must never be confused with: is the revision this build pinned still what the owning
+  # repository publishes on its DEFAULT BRANCH? A draft legitimately moves, so a DRIFT is
+  # expected news rather than a broken build, and the job runs with continue-on-error.
+  # Nothing here re-pins: re-pinning is the deliberate act of changing bytes, commit,
+  # digest and the prose that quotes them in one commit (CONTRIBUTING.md). The script
+  # fetches a nonsense path from each owning repository before judging anything and stops
+  # if that does not come back 404, so neither a pass nor a drift can be an artefact of a
+  # portal page or a soft-200 error document.
+  draft-pin-freshness:
+    name: Draft-pin freshness against live raw main (advisory, labelled draft, not acceptance)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Compare every pinned draft target with the owning repository's live default branch
+        # No `npm ci` and no dependency: the script imports only this repository's own
+        # source and uses node:crypto and the global fetch. Native, and read-only towards
+        # the two development repositories - it fetches over anonymous HTTPS and writes
+        # nothing outside its own report file.
+        run: |
+          set -o pipefail
+          node scripts/ci/draft-pin-freshness.mjs --json draft-freshness.json | tee draft-freshness.txt
+      - name: Upload the freshness report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: draft-pin-freshness
+          path: |
+            draft-freshness.json
+            draft-freshness.txt
+          if-no-files-found: error
 
   draft-lane:
     name: Draft lane against the owning repositories' development suites (labelled draft, not acceptance)
@@ -129,33 +175,85 @@ jobs:
       # are public, and a full clone works whether or not the pinned commit is
       # reachable from their default branch. Nothing here writes to them, and no
       # credential is passed.
-      #
-      # Two revisions per repository, because they answer two different questions. The
-      # contract commit is the bytes the lane compiles; the suite commit is the manifest
-      # whose rule ids and vector count this build quotes. For FHT they differ - the
-      # contract pin predates the C1-C3 rename (FHT-Specification#36/#38), so running the
-      # suite at the contract revision would execute the retired T1-T3 labels while
-      # reporting them under their replacements.
-      - name: Clone the two owning repositories
+      - name: Clone the two owning repositories at the pinned commits
+        env:
+          FHT_REPO: ${{ steps.pins.outputs.fht-repo }}
+          FHT_COMMIT: ${{ steps.pins.outputs.fht-commit }}
+          FHGM_REPO: ${{ steps.pins.outputs.fhgm-repo }}
+          FHGM_COMMIT: ${{ steps.pins.outputs.fhgm-commit }}
         run: |
-          git clone --quiet "https://github.com/FAIR-bioHeaders/${{ steps.pins.outputs.fht-repo }}" .upstream/FHT-Specification
-          git clone --quiet "https://github.com/FAIR-bioHeaders/${{ steps.pins.outputs.fhgm-repo }}" .upstream/FHGM-Specification
-      - name: Confirm the checked-out draft bytes still match this build's pin
-        run: |
-          set -e
-          git -C .upstream/FHT-Specification checkout --detach --quiet "${{ steps.pins.outputs.fht-commit }}"
-          git -C .upstream/FHGM-Specification checkout --detach --quiet "${{ steps.pins.outputs.fhgm-commit }}"
+          set -eu
+          : "${FHT_REPO:?missing FHT repository pin}"
+          : "${FHT_COMMIT:?missing FHT commit pin}"
+          : "${FHGM_REPO:?missing FHGM repository pin}"
+          : "${FHGM_COMMIT:?missing FHGM commit pin}"
+          git clone --quiet "https://github.com/FAIR-bioHeaders/$FHT_REPO" .upstream/FHT-Specification
+          git -C .upstream/FHT-Specification checkout --detach --quiet "$FHT_COMMIT"
+          git clone --quiet "https://github.com/FAIR-bioHeaders/$FHGM_REPO" .upstream/FHGM-Specification
+          git -C .upstream/FHGM-Specification checkout --detach --quiet "$FHGM_COMMIT"
           git -C .upstream/FHT-Specification rev-parse HEAD
           git -C .upstream/FHGM-Specification rev-parse HEAD
-          node scripts/ci/draft-pins.mjs --check .upstream/FHT-Specification .upstream/FHGM-Specification
-      - name: Confirm the checked-out suites match the suite pin, in the current rule labels
+      - name: Confirm the checked-out draft bytes still match this build's pin
+        run: node scripts/ci/draft-pins.mjs --check .upstream/FHT-Specification .upstream/FHGM-Specification
+      # The suite is a separate claim from the contract, pinned to a separate field:
+      # The deliberate 2026-11-20 refresh names independent last-touch revisions
+      # for the FHT contract / 93-vector suite and FHGM record / overlay / 92-vector
+      # suite. Verify contract bytes first, then move to and verify suite manifests.
+      - name: Move each checkout to the suite revision its pin names
+        env:
+          FHT_SUITE_COMMIT: ${{ steps.pins.outputs.fht-suite-commit }}
+          FHGM_SUITE_COMMIT: ${{ steps.pins.outputs.fhgm-suite-commit }}
         run: |
-          set -e
-          git -C .upstream/FHT-Specification checkout --detach --quiet "${{ steps.pins.outputs.fht-suite-commit }}"
-          git -C .upstream/FHGM-Specification checkout --detach --quiet "${{ steps.pins.outputs.fhgm-suite-commit }}"
-          node scripts/ci/draft-pins.mjs --check-suite .upstream/FHT-Specification .upstream/FHGM-Specification
+          set -eu
+          for pair in "FHT-Specification $FHT_SUITE_COMMIT" "FHGM-Specification $FHGM_SUITE_COMMIT"; do
+            dir=${pair%% *}
+            rev=${pair##* }
+            if [ -n "$rev" ] && [ "$rev" != "$(git -C ".upstream/$dir" rev-parse HEAD)" ]; then
+              git -C ".upstream/$dir" checkout --detach --quiet "$rev"
+            fi
+            echo "$dir at $(git -C ".upstream/$dir" rev-parse HEAD)"
+          done
+      - name: Confirm each development suite is the suite this build's pin names
+        run: node scripts/ci/suite-pin.mjs --check .upstream/FHT-Specification .upstream/FHGM-Specification
+      # The guard above has to be shown capable of failing, or its verdict is decoration.
+      # Three controls, on the case-sensitive Linux runner: the pinned bytes are accepted;
+      # the same bytes with one character appended are refused with DRIFT; and a path that
+      # differs from the pinned one only in case is refused with ABSENT rather than being
+      # resolved by a case-insensitive filesystem. This step exits non-zero if any control
+      # behaves the wrong way, including if the byte mutation turns out to change nothing.
+      - name: Negative controls for the suite-pin guard
+        run: |
+          set -eu
+          good="$RUNNER_TEMP/suite-controls/good"
+          moved="$RUNNER_TEMP/suite-controls/one-byte"
+          cased="$RUNNER_TEMP/suite-controls/wrong-case"
+          rm -rf "$RUNNER_TEMP/suite-controls"
+          mkdir -p "$good/conformance" "$moved/conformance" "$cased/Conformance"
+          cp .upstream/FHT-Specification/conformance/manifest.json "$good/conformance/manifest.json"
+          cp .upstream/FHT-Specification/conformance/manifest.json "$moved/conformance/manifest.json"
+          cp .upstream/FHT-Specification/conformance/manifest.json "$cased/Conformance/manifest.json"
+          printf 'x' >> "$moved/conformance/manifest.json"
+          if cmp -s "$good/conformance/manifest.json" "$moved/conformance/manifest.json"; then
+            echo "control 2 is a vacuous no-op: the mutation changed zero bytes"
+            exit 1
+          fi
+          node scripts/ci/suite-pin.mjs --check "$good" > "$RUNNER_TEMP/suite-controls/good.log" 2>&1
+          grep -q VERIFIED "$RUNNER_TEMP/suite-controls/good.log"
+          if node scripts/ci/suite-pin.mjs --check "$moved" > "$RUNNER_TEMP/suite-controls/moved.log" 2>&1; then
+            echo "control 2 failed: a manifest with one extra byte was accepted as the pinned suite"
+            exit 1
+          fi
+          grep -q DRIFT "$RUNNER_TEMP/suite-controls/moved.log"
+          if node scripts/ci/suite-pin.mjs --check "$cased" > "$RUNNER_TEMP/suite-controls/cased.log" 2>&1; then
+            echo "control 3 failed: conformance/manifest.json resolved through a differently cased directory"
+            exit 1
+          fi
+          grep -q ABSENT "$RUNNER_TEMP/suite-controls/cased.log"
+          echo "suite-pin controls behaved: pinned bytes VERIFIED, one byte DRIFT, wrong case ABSENT"
       - name: Run both development suites through the lane
-        run: node scripts/capability/draft-vectors.mjs --fht .upstream/FHT-Specification --fhgm .upstream/FHGM-Specification --verbose | tee draft-lane-evidence.txt
+        run: |
+          set -euo pipefail
+          node scripts/capability/draft-vectors.mjs --fht .upstream/FHT-Specification --fhgm .upstream/FHGM-Specification --verbose | tee draft-lane-evidence.txt
       - name: Upload the draft-lane evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

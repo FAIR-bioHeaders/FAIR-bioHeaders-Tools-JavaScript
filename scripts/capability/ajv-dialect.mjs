@@ -28,10 +28,10 @@ import { AJV_CONFIG, createCompiler, validateRecord, validator } from '../../src
 import { DRAFT_TYPES, draftEntry, draftWarning, loadDraft } from '../../src/drafts.js';
 
 const require = createRequire(import.meta.url);
-// Only the counterfactual builds are constructed here. Every instance that is meant to
-// *be* this library comes from createCompiler(), so this study measures the
-// configuration in use rather than a restatement of it: if AJV_CONFIG drifts, the
-// results below move with it instead of quietly agreeing with the old literals.
+// Every 2020-12 instance in this study comes from createCompiler(), the library's own
+// seam, so the study measures the configuration in use: if AJV_CONFIG moves, the results
+// below move with it instead of agreeing with a hand-maintained copy of the old literals.
+// The draft-07 build stays a literal here because it is the counterparty, not the config.
 const AjvDraft07 = require('ajv').default;
 const ajvVersion = require('ajv/package.json').version;
 const formatsVersion = require('ajv-formats/package.json').version;
@@ -57,21 +57,9 @@ function contract(type, release) {
   return structuredClone(loadSchema(type, release).schema);
 }
 
-/**
- * An instance that deliberately differs from the library's in the named keys.
- *
- * Every call states its own delta, so a reader can see which property is under test and
- * nothing is silently compared against an undocumented configuration.
- *
- * @param {Record<string, unknown>} overrides
- */
-function counterfactual(overrides) {
-  return createCompiler(overrides);
-}
-
 console.log(`node ${process.version} | ajv ${ajvVersion} | ajv-formats ${formatsVersion} | js-yaml ${yamlVersion}`);
 console.log(`contracts: ${CURRENT_RELEASE} copies, dialect ${DIALECT}`);
-console.log(`configuration under study (src/validate.js AJV_CONFIG): ${JSON.stringify(AJV_CONFIG)}\n`);
+console.log(`configuration under study — the library's own export, src/validate.js AJV_CONFIG: ${JSON.stringify(AJV_CONFIG)}\n`);
 
 // --- 0. the released contracts compile and accept their own examples -------
 const minimal = {
@@ -150,7 +138,7 @@ for (const [type, record] of Object.entries(minimal)) {
   const withParents = (derivedFrom) => validateRecord({ ...minimal.FHGFF3, derivedFrom }, { type: 'FHGFF3', release: CURRENT_RELEASE, rule: 'V3' });
   const parent = (headerType, checksum, relationship) => ({ headerType, checksum, relationship });
   const A = `${'A'.repeat(43)}=`;
-  const B = `${'B'.repeat(43)}=`;
+  const B = `${'B'.repeat(42)}A=`; // distinct canonical synthetic parent; probe targets cardinality
   check('FHGFF3: minContains refuses two `annotates` parents', !withParents([parent('FHR', A, 'annotates'), parent('FHR', B, 'annotates')]).valid);
   check('FHGFF3: one `annotates` parent plus one other parent is accepted', withParents([parent('FHR', A, 'annotates'), parent('FHP', B, 'translatedFrom')]).valid);
   check('FHGFF3: `annotates` on a non-FHR parent is refused', !withParents([parent('FHP', B, 'annotates')]).valid);
@@ -181,7 +169,11 @@ for (const [type, record] of Object.entries(minimal)) {
 
 // --- 6. format is an opt-in annotation in 2020-12 -----------------------
 {
-  const noFormats = counterfactual({ validateFormats: false });
+  // Counterfactual: the library's configuration with `validateFormats` turned off, and
+  // that key only. `createCompiler` registers the formats either way; measured on
+  // ajv 8.20.0, `validateFormats: false` ignores them whether or not they are
+  // registered, so this differs from the library build in the one named key.
+  const noFormats = createCompiler({ validateFormats: false });
   const s = contract('FHR', CURRENT_RELEASE);
   delete s.$id;
   const v = noFormats.compile(s);
@@ -219,9 +211,11 @@ for (const [type, record] of Object.entries(minimal)) {
 {
   let complaint = '';
   try {
-    // The configuration without the two documented relaxations, i.e. strict mode as
-    // ajv ships it by default: the released bytes must refuse it.
-    const ajv = counterfactual({ strictRequired: true, strictTypes: true });
+    // Counterfactual: the two documented relaxations not applied, i.e. ajv's own
+    // default strict mode. Measured here and in test/ajv-config.test.mjs: with the keys
+    // omitted (the default) and with them set true, the released fhp-1.2.json and
+    // fhgff3-1.2.json throw the same first complaint, so this says what it prints.
+    const ajv = createCompiler({ strictRequired: true, strictTypes: true });
     ajv.compile(contract('FHP', CURRENT_RELEASE));
     complaint = 'compiled with default strict settings';
   } catch (error) {

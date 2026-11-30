@@ -18,9 +18,10 @@ reading.schema;           // { type: 'FHR', release: 'v0.6.0', schemaVersion: '2
 reading.container;        // 'fasta'
 ```
 
-The container is taken from the extension (`.fasta`, `.fa`, `.fna`, `.fas` →
-`fasta`; `.gfa` → `gfa`; `.gff3` → `gff3`, with `.gz`/`.bgz` transport removed
-first). Pass it explicitly when the name says nothing:
+The container is taken from the extension (`.fasta`, `.fa`, `.fna`, `.faa`,
+`.fas` → `fasta`; `.gfa` → `gfa`; `.gff3`, `.gff` → `gff3`, with `.gz`/`.bgz`
+transport removed first). `inspectFile` takes the same options as `inspectBytes`
+(`drafts`, `fhgm`, `parents`). Pass it explicitly when the name says nothing:
 
 ```js
 import { readFileSync } from 'node:fs';
@@ -28,6 +29,31 @@ import { inspectBytes } from 'fair-bioheaders';
 
 const reading = inspectBytes(new Uint8Array(readFileSync('stdin-copy')), { container: 'gfa' });
 ```
+
+## Large files and streams
+
+Every reader makes one pass and keeps only the header lines, so memory does not
+grow with the file. (The FHGM draft lane on a GFF3 file also keeps the feature
+index its K4 check resolves against; FASTA and GFA bodies are never indexed,
+even with `{ drafts: true }`.) `inspectFile` reads a plain file in 1 MiB chunks and has no
+size limit; files over 2 GiB are read like any other. Gzip/BGZF input is
+decompressed in memory by the sync readers, up to `maxDecompressedBytes`
+(1 GiB by default); beyond that the reading carries a `limits` error. To read
+compressed input of any size, use the streaming readers:
+
+```js
+import { createReadStream } from 'node:fs';
+import { inspectFileAsync, inspectStream, stripFileTo } from 'fair-bioheaders';
+
+const reading = await inspectFileAsync('genome.fhr.fa.gz');                  // name gives the container
+const fromStdin = await inspectStream(process.stdin, { container: 'fasta' }); // any async iterable of bytes
+await stripFileTo('genome.fhr.fa.gz', 'genome.fa');                          // written uncompressed, atomically
+```
+
+A streaming reading is the reading `inspectBytes` gives for the same bytes,
+including which finding comes first. `stripFileTo` writes to a temporary file
+beside the output and renames it into place only after the whole input is
+read and its header structure accepted, so a refused input leaves no file behind.
 
 `gfa` means "a GFA file with an FHR header". FHR and FHP share the FASTA
 container, so `container: 'fasta'` covers both and the record's own `schema` URL
@@ -116,15 +142,33 @@ is how data gets lost.
 
 ## The rule-V7 draft lane
 
-FHT and FHGM are drafts: no released contract, no registry row, no `schemaVersion`
-claim and no w3id URL, and neither is supported here. The lane below is the one way
+This library reads historical FHT/FHGM draft pins, with no registry row or released
+contract claim for either addition here. Upstream publication does not adopt those
+new contracts into this build. The lane below is the one way
 this library recognises them, and it is a caller decision.
 
 ```js
-import { inspectFile, inspectBytes, draftSupport, verifyDraftBytes, checkFhgmModels, verifyParentLinks } from 'fair-bioheaders';
+import { inspectFile, inspectBytes, draftSupport, draftSuitePin, verifyDraftBytes, checkFhgmModels, verifyParentLinks } from 'fair-bioheaders';
 
 draftSupport();
-// [{ type: 'FHT', citation: '…/FHT-Specification/main/fht.json', commit: '226f923c…', sha256: '59ad9641…', status: 'draft' }, …]
+// [{ type: 'FHT', citation: '…/FHT-Specification/main/fht.json', commit: 'eb6c36d3…', sha256: 'b62c4e22…', status: 'draft' }, …]
+
+// The suite is a separate pin from the contract, and it is the one that names the
+// development suite `scripts/capability/draft-vectors.mjs` scores. Both drafts state one
+// as of the re-pin of 2026-11-16; the re-pin of 2026-11-18 moved the contract bytes too,
+// and the 2026-11-20 repair pins independent last-touch contract/suite revisions.
+// A draft that stated no pin would report `stated: false`, and the runner refuses before
+// scoring any requested suite. It never invents a revision.
+// The values below are printed, not transcribed: `node -e` over `draftSuitePin`.
+draftSuitePin('FHT');
+// { type: 'FHT', repository: 'FHT-Specification', stated: true, partial: false,
+//   commit: 'e6ba1c73…', manifest: 'conformance/manifest.json', sha256: 'd0147d3a…',
+//   bytes: 89146, vectors: 93, rules: ['C1', 'C2', 'C3'] }
+draftSuitePin('FHGM');
+// { type: 'FHGM', repository: 'FHGM-Specification', stated: true, partial: false,
+//   commit: 'e8e26d7c…', manifest: 'development/conformance/manifest.json',
+//   sha256: 'd42b6211…', bytes: 113389, vectors: 92,
+//   rules: ['B1', 'K1', 'K2', 'K3', 'K4', 'K5', 'K6'] }
 
 const reading = inspectFile('rna.fht.fasta', { drafts: ['FHT'] });
 reading.schema;  // { type: 'FHT', release: null, schemaVersion: null, rule: 'V7' }
@@ -140,10 +184,10 @@ verifyParentLinks(reading.metadata, {
 const annotation = inspectFile('models.fhgff3.gff3', { drafts: ['FHGM'] });
 annotation.valid;      // the released FHGFF3 result — no draft verdict touches it
 annotation.fhgm.valid; // the draft verdict on x-fhgm-models
-annotation.fhgm.rules; // { B1, K1, K2, K3, K4: 'not-supported-yet', K5, K6 }
+annotation.fhgm.rules; // { B1, K1, K2, K3, K4: 'pass'|'reject'|'not-checked'|'unchecked', K5, K6 }
 ```
 
-Three things the lane will not do:
+What the lane will not do:
 
 - **open itself.** With no `drafts` option, a draft citation is "any other value"
   under V5 and is read as FHR, exactly as it was before the lane existed.
@@ -153,6 +197,20 @@ Three things the lane will not do:
 - **read a moved draft.** `src/drafts.js` re-verifies the vendored bytes against
   `drafts/provenance.json` before compiling them, and a digest mismatch is reported
   (`the draft moved and this build was not re-pinned`) instead of being read.
+- **score a suite it cannot check.** `scripts/capability/draft-vectors.mjs` first checks
+  this build's own `drafts/` copies against `drafts/provenance.json` and exits 2 printing
+  `NOTHING SCORED` if any digest disagrees, then verifies the development suite against
+  `suiteCommit` / `suiteManifestSha256` (through `scripts/ci/suite-pin.mjs`) and exits 2 on
+  a mismatch, so a draft count never names a revision nobody checked and never counts
+  vectors read through bytes the registry rejects. Every requested draft needs a complete
+  suite pin: absence or partial metadata stops the entire run before any vector or total
+  is scored (issue #8, reaffirmed 2026-11-16). The pin-view API still reports absence
+  honestly; it is never permission to score.
+- **grant a verdict it cannot reach.** A vector whose expectation needs FHGM K4 and whose
+  reading has no usable feature layer, or one whose `layers.gff3` expectation asks for a
+  feature-layer rejection this library does not compute, stays not-run with that reason
+  printed. Neither is ever passed by assumption, and neither is quietly dropped from the
+  table.
 - **take a release form.** A w3id URL or a release-tag URL for either type is not
   recognised with the lane open; it falls through to V5. A draft reading reports
   `release: null` and `schemaVersion: null` and names the commit and digest it was
@@ -161,9 +219,27 @@ Three things the lane will not do:
 K6 resolves predecessor pointers only against snapshots the caller supplies:
 `{ fhgm: { predecessors: [{ checksum, header }] } }`. A pointer with no supplied
 history is `unresolvable`, which is a rejection under the draft rule - and it is
-never reported as verified. K4, which needs the GFF3 feature layer, is
-not-supported-yet; `{ fhgm: { geneIds } }` closes it for a caller that resolved the
-feature layer elsewhere.
+never reported as verified. K4 resolves a `featureId` against the GFF3 feature
+layer: by default the lane indexes the file's own rows for their `ID` and `type`
+(`src/features.js`); a caller holding the layer elsewhere passes
+`{ fhgm: { features } }` (row facts `[{id, type}]` or GFF3 content) or the older
+`{ fhgm: { geneIds } }` shorthand, and `{ fhgm: { features: null } }` closes it.
+Without a usable layer K4 reports `not-checked` or `unchecked` — never a pass,
+never a rejection. That is also what happens to an FHGFF3 header read in a
+container that holds no feature rows: with `{container: 'gfa'}` or
+`{container: 'fasta'}` the reader indexes nothing, so the reading comes back with
+its `does not belong in a … file` finding, `fhgm.rules.K4` unevaluated and a
+warning naming the missing layer, and no feature target is claimed either way (#19).
+A readable GFF3 file whose feature section holds no rows at all gets the same
+answer from the lane: zero feature rows is the absence of a layer, not a missed
+match, so `K4` reports `not-checked` with a naming warning and no per-record
+verdict — while rows that carry no `ID` are a layer whose pointer simply does
+not match, and still reject (#11, aligning with `gff3-validator`'s
+`absent-layer`). An empty layer the lane cannot characterize is a different
+case: a prebuilt feature index or row-fact array that carries no `featureRows`
+count cannot tell "the file had no rows" from "its rows carry no identifiers",
+so it answers `unchecked` with that ambiguity stated — never a silence that
+reads as absence, and never a rejection that reads as a counted miss (#21).
 
 To run the owning repositories' development suites through the lane - separate,
 labelled draft evidence, never counted with the shared 291:

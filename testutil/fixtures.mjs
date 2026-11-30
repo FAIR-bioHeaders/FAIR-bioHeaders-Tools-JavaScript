@@ -159,3 +159,81 @@ export function fhgmRecord(overrides = {}) {
     ...overrides,
   };
 }
+
+/**
+ * Assemble a GFF3 file: `##gff-version 3`, then the FHGFF3 header block with
+ * every value on one flow-style line (the serialization the FHGM vectors use),
+ * then the supplied feature rows. The root checksum line is written last in the
+ * header block and digests every other byte, as R3 requires - computed with
+ * `node:crypto` directly, for the reason stated at the top of this file.
+ *
+ * @param {Record<string, unknown>} record the header fields, checksum filled in
+ * @param {object} [options]
+ * @param {string[]} [options.rows] feature rows, tab-separated strings
+ * @param {string} [options.tail] text after the rows, e.g. a `##FASTA` section
+ * @returns {{bytes: Uint8Array, checksum: string}}
+ */
+export function buildFhgff3File(record, options = {}) {
+  const rows = options.rows ?? [];
+  const tail = options.tail ?? '';
+  const body = { ...record };
+  delete body.checksum;
+  const lines = ['##gff-version 3\n'];
+  for (const [key, value] of Object.entries(body)) lines.push(`#~${key}: ${flow(value)}\n`);
+  const before = utf8(lines.join(''));
+  const after = utf8(rows.map((row) => `${row}\n`).join('') + tail);
+  const coveredBytes = new Uint8Array(before.length + after.length);
+  coveredBytes.set(before, 0);
+  coveredBytes.set(after, before.length);
+  const checksum = createHash('sha512-256').update(coveredBytes).digest('base64');
+  const text = lines.join('') + `#~checksum: ${checksum}\n` + rows.map((row) => `${row}\n`).join('') + tail;
+  return { bytes: utf8(text), checksum };
+}
+
+/**
+ * One header value on one line: strings keep the R12-portable quoting of
+ * `scalar()`, objects and arrays are written as JSON flow, which is YAML.
+ *
+ * @param {unknown} value
+ * @returns {string}
+ */
+function flow(value) {
+  if (value === null || typeof value === 'object') return JSON.stringify(value);
+  return scalar(value);
+}
+
+/**
+ * Assemble a FASTA file from header lines written exactly as given, for tests
+ * that need a YAML spelling `buildSequenceFile` would quote away. Each line is
+ * prefixed with `;~`; a line equal to `checksum: COMPUTE` becomes the checksum
+ * line, holding the SHA-512/256 of every other byte (R3, R4).
+ *
+ * @param {string[]} lines header lines, prefix omitted
+ * @param {string} [sequence]
+ * @returns {Uint8Array}
+ */
+export function buildRawFasta(lines, sequence = '>seq1 synthetic fixture\nACGTACGTAC\n') {
+  const rendered = lines.map((line) => `;~${line}\n`);
+  const at = lines.indexOf('checksum: COMPUTE');
+  const covered = rendered.filter((_, index) => index !== at).join('') + sequence;
+  const checksum = createHash('sha512-256').update(utf8(covered)).digest('base64');
+  if (at >= 0) rendered[at] = `;~checksum: ${checksum}\n`;
+  return utf8(rendered.join('') + sequence);
+}
+
+/** The header lines of a minimal valid FHR v0.6.0 record, checksum last. */
+export const MINIMAL_FHR_LINES = Object.freeze([
+  'schema: https://w3id.org/fair-bioheaders/fhr/v0.6.0',
+  "schemaVersion: '2.1'",
+  'genome: Example genome',
+  'taxon:',
+  '  name: Homo sapiens',
+  'version: 1.0.0',
+  'metadataAuthor:',
+  '- name: Example author',
+  'assemblyAuthor:',
+  '- name: Example author',
+  "dateCreated: '2026-11-14'",
+  'masking: not-masked',
+  'checksum: COMPUTE',
+]);

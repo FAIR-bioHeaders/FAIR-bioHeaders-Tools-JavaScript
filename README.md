@@ -12,6 +12,7 @@ the reader side of those rules: parse the header, recompute the checksum, select
 the contract the record cites, validate against it, and take the header out again.
 
 ```js
+import { writeFileSync } from 'node:fs';
 import { inspectFile, stripFile } from 'fair-bioheaders';
 
 const reading = inspectFile('genome.fhr.fasta');
@@ -51,14 +52,18 @@ checksum or emits a header. See [What is not implemented](#what-is-not-implement
 
 **It is not a Python wrapper.** The primary CI job installs no Python and runs no
 foreign runtime; the reference-toolkit differentials are a separate, labelled
-supplemental job. See [Conformance](#conformance).
+supplemental job, and the check that the pinned drafts still match the owning
+repositories' live default branch is a third job, advisory and non-gating. See
+[Conformance](#conformance).
 
 ## Install
 
 Nothing is published yet. This repository's `package.json` is set up for it —
 `name: fair-bioheaders`, `license: MPL-2.0` — but publication to npm is a
 maintainer action and has not happened; `npm view fair-bioheaders` returned 404
-(name unclaimed) on 2026-11-14, and no ownership of that name is asserted here.
+(name unclaimed) on 2026-11-14, re-verified against the npm registry on
+2026-11-20 (both `fair-bioheaders` and `@fair-bioheaders/javascript` still
+404), and no ownership of that name is asserted here.
 Until then, install from the repository:
 
 ```sh
@@ -84,9 +89,12 @@ FHGFF3 `'1.2'`, and lists no row for FHT or FHGM. The contracts declare
 `"$schema": "https://json-schema.org/draft/2020-12/schema"`, so validation uses
 ajv's 2020-12 build; see [`docs/CAPABILITY.md`](docs/CAPABILITY.md).
 
-FHT and FHGM are drafts under development in their own repositories, scheduled for
-`v0.7.0` and `v0.8.0`. Neither is supported here, and nothing below makes it so: the
-library ships no `schemaVersion` claim, no w3id URL and no registry row for either,
+The shared project has published FHT in `v0.7.0` and native FHGM in `v0.8.0`.
+This library deliberately refreshed its consumer development pins on 2026-11-20, including the historical
+FHGM extension inside FHGFF3. Neither released addition is supported here: the
+library makes no released selection or version claim for either. Its FHT development
+contract requires the record field `schemaVersion: 1.0`; this is not a released
+registry entry. Neither type has a consumer w3id alias or registry row,
 and `schemas/provenance.json` lists released contracts only.
 
 What it does implement is the reader lane rule V7 defines, and the lane is a caller
@@ -112,29 +120,43 @@ withModels.fhgm.valid; // the draft verdict on x-fhgm-models
 The draft bytes are vendored under `drafts/` and pinned in `drafts/provenance.json`
 to the commit and SHA-256 below; the digest is re-verified before anything reads
 them, and a draft that moved under this build is reported instead of being read
-quietly.
+quietly. The re-pin of 2026-11-18 **moved these contract bytes** — unlike the suite-only
+re-pin of 2026-11-16, whose narrative claimed the contracts had not moved and is now
+superseded in `drafts/provenance.json` with the superseded digests kept on the record.
 
-| Draft | Owning repository | Contract commit | SHA-256 of the pinned contract | Suite commit | SHA-256 of the pinned suite manifest |
-| --- | --- | --- | --- | --- | --- |
-| FHT | FHT-Specification | `226f923c28b680edb3c546e99a751482d06aef1a` | `59ad9641adcb0e5591045c2d894c066d1adc9984cca84c5ff6502f8dad88487e` | `24d3b033ab951ef79ee9f6d17419d8ba700f1b0a` | `9b07179497bdc7247d6ead2404d9d5fdee48308a58b385bd4cd9a7e91450053a` |
-| FHGM | FHGM-Specification | `ac3d37b3033312844fc3151217731928ae33aa54` | `bf1553cac04dc88d8afaff1d39bc50360342e1ebedac4b73dfe3dff570ff410f` | `ac3d37b3033312844fc3151217731928ae33aa54` | `31f14f022ff0858191170d1c8285bd83c7f943d88fd8cebc70f11712525617db` |
+| Draft | Owning repository | Pinned commit | SHA-256 of the pinned bytes |
+| --- | --- | --- | --- |
+| FHT | FHT-Specification | `eb6c36d37771918a754d12719a29cad1876fb73c` | `b62c4e227042e162b43d2c461cfe6c3ece3806636ca88a4cf9b0b2f902fb1fc3` |
+| FHGM | FHGM-Specification | `06176262f9824f26d974a15d8feeebde1fbeb0a8` | `b7075e5872e0a5ffce5ae61c590ce182f1f219fa269413cad3b1a966753cfeae` |
 
-The contract and the suite are pinned apart because they move apart: the FHT contract
-pin predates that repository's rename of its provisional rule ids, so quoting
-`C1`/`C2`/`C3` while running the contract revision would describe one suite in the
-labels of another. `fht.json` is byte-identical at both revisions, so the split changes
-no contract byte.
+Those are the **contract** bytes the lane compiles. The **development suites** are a
+separate pair of pins, because a suite and its contract move at different times:
+
+| Draft | Suite commit | Suite manifest | SHA-256 | Vectors |
+| --- | --- | --- | --- | --- |
+| FHT | `e6ba1c737c9caddc53b99a4a107825d7a16a4765` | `conformance/manifest.json` | `d0147d3ad97c0fad0ede94ae76340632a86a160f566b01129e592e643fd77492` | 93 |
+| FHGM | `e8e26d7cb9024b83e474045291f56a46e57a1ecf` | `development/conformance/manifest.json` | `d42b621165951dc0eb94ec80ff1953aae72c62d668e7a88c5b48541e41d26a64` | 92 |
+
+A count is a note about a digest, never the thing being pinned: `scripts/ci/suite-pin.mjs`
+refuses a manifest that does not digest to the recorded value, and refuses one that does
+digest while disagreeing with the count above.
 
 FHGM is not a header type at all: its records carry no `schema`, no
 `schemaVersion` and no checksum, and travel in the `x-fhgm-models` extension key of
 an FHGFF3 header, so the file keeps its released FHGFF3 citation and routing. The
 implemented model rules are B1 (the boundary), K1 (transport), K2 (record contract),
-K3 (unique `modelId`), K5 (reference agreement) and K6 (predecessor verdicts against
-snapshots the caller supplies). **K4 is not implemented**: it resolves a
-`featureId` against the GFF3 feature layer, and this library reads the FHGFF3 header
-and nothing below it - feature lines belong to
-[`gff3-validator`](https://github.com/FAIR-bioHeaders/gff3-validator). A caller that
-already has the gene-row ids can pass `{ fhgm: { geneIds } }` and K4 runs.
+K3 (unique `modelId`), K4 (feature-target resolution) and K5 (reference agreement)
+and K6 (predecessor verdicts against snapshots the caller supplies). K4 resolves a
+`featureId` as written against the percent-decoded `ID` and `type` of the GFF3 feature rows —
+exactly one gene row passes. The layer is an injected resolver: by default the lane
+indexes the file's own rows through `src/features.js`, a caller holding the feature
+layer elsewhere can inject `options.features` (row facts or GFF3 content) or the
+older `{ fhgm: { geneIds } }` shorthand, and `features: null` closes the check.
+Indexing two columns of a row resolves a pointer and validates no feature: SO terms,
+coordinates and biology stay with
+[`gff3-validator`](https://github.com/FAIR-bioHeaders/gff3-validator). Without a
+layer K4 is `not-checked`; with an untrustworthy one (a row without nine fields) it
+is `unchecked` — never a pass, never a rejection.
 
 [`docs/MATRIX.md`](docs/MATRIX.md) is the full type x operation x serialization
 matrix, generated from the same registry the reader uses; it states every hole with
@@ -147,19 +169,21 @@ All functions are named exports of the package root. The library is ESM only.
 | Function | What it does |
 | --- | --- |
 | `inspectBytes(bytes, {container})` | check a file's bytes; returns a `Reading` |
-| `inspectFile(path, {container})` | the same for a file on disk |
+| `inspectFile(path, {container})` | the same for a file on disk, read in chunks (sync) |
+| `inspectFileAsync(path, opts)`, `inspectStream(asyncIterable, opts)` | the same as a stream: any size, gzip included, memory the size of the header; returns a `Promise<Reading>` |
 | `stripBytes(bytes, {container})`, `stripFile(path, {container})` | remove the header block, byte-exact |
+| `stripFileTo(input, output, opts)` | the same as a stream, written to `output` once header structure and input transport are accepted; does not validate schema/checksum |
 | `computeChecksum(bytes, container)` | R2-R5: the stated value, the recomputed value and the covered bytes |
+| `HeaderScanner` | the single pass behind all of these: `push` chunks, then `finish` |
 | `digest(bytes)` | base64 SHA-512/256 of exactly those bytes |
 | `headerLines(bytes, container)`, `splitLines(bytes)`, `headerText(bytes, container)` | the byte-level header scan |
 | `loadHeaderYaml(text)` | R8/R12/R13-safe YAML reading → `{metadata, warnings}` |
 | `selectSchema(record, {drafts})` | V1-V6 selection over the bundled copies; `{drafts: [...]}` opens the V7 lane |
 | `validateRecord(record, selection)` | contract validation, format assertion and warnings |
 | `TYPES`, `TYPE_IDS`, `RELEASED_TYPES`, `DRAFT_TYPE_IDS`, `capability(...)`, `capabilityRows()`, `headerTypesByContainer(...)`, `describeType(...)` | the five-type registry the capability matrix is rendered from |
-| `draftSupport()`, `draftEntry(type)`, `loadDraft(type)`, `verifyDraftBytes(dir)` | the rule-V7 pin: what it is, where the bytes are, whether they still match |
-| `checkFhgmModels(header, {base, overlay, predecessors, geneIds})` | the FHGM draft verdict: B1, K1, K2, K3, K5, K6 (K4 only with `geneIds`) |
+| `draftSupport()`, `draftEntry(type)`, `draftSuitePin(type)`, `loadDraft(type)`, `verifyDraftBytes(dir)` | the rule-V7 pin: what it is, where the bytes are, whether they still match, and which development-suite revision this build's draft evidence names |
+| `checkFhgmModels(header, {base, overlay, predecessors, features, geneIds})` | the FHGM draft verdict: B1, K1, K2, K3, K5, K6, and K4 against `features` (row facts or GFF3 content) or `geneIds`; `inspectBytes` defaults `features` to the file's own bytes when the lane names FHGM and the file is read as GFF3, and to no layer at all in another container, where K4 reports `not-checked` |
 | `verifyParentLinks(record, {resolveParent})` | FHT draft rule C3: checked-pass / checked-fail / unchecked, against parent bytes the caller hands over |
-| `validateRecord(record, selection)` | contract validation, format assertion and warnings |
 | `containerOf(path)`, `decompress(bytes)`, `sha512_256Available()` | helpers |
 | `CURRENT_RELEASE`, `FHR1_RELEASE`, `DIALECT`, `releasesFor(type)`, `hasSchema(type, release)`, `loadSchema(type, release)`, `schemaEntry(type, release)`, `describeSupport(type)` | what this build bundles |
 | `plainScalarIsPortable(text)`, `plainScalarOverflows(text)`, `resolveCore(text)`, `resolveYaml11(text)` | the R12/R13 scalar tables, exposed for reuse and testing |
@@ -203,22 +227,29 @@ fasta 98/98, gfa 56/56, fhp-fasta 36/36, fhgff3 38/38 — and **63 vectors are n
 run** (jsonld 37, microdata 26) because those reader paths are not implemented.
 They are reported as skipped with a reason, never as passes. With the V7 lane
 requested, the same reading path is exercised against the two development suites
-that own the drafts — each repository at two revisions, the contract bytes at the
-commit they are pinned to and the suite at the commit that manifest is pinned to:
-**92 draft vectors pass and 5 are not run** (FHT 66/66 at the suite revision
-`24d3b033`, where the three contract rules carry their current `C1`/`C2`/`C3` labels
-instead of the retired `T1`/`T2`/`T3` — the pre-rename 65-vector suite is refused by
-the runner rather than reported under labels it does not use; FHGM 26 pass with the 5
-K4-dependent vectors not run), under
-`node scripts/capability/draft-vectors.mjs`. Those counts are draft evidence and
-are never added to the 291. Full breakdown, and
-the list of what is not implemented or claimed:
+that own the drafts, each verified against its own pin before anything is scored:
+**183 pass, 0 fail, 2 not-run across 185 development vectors**, measured
+2026-11-20. FHT is **93/93** at suite `e6ba1c737c9c`; FHGM is **90 pass / 0 fail /
+2 not-run** at `e8e26d7cb902`. The two abstentions name unavailable K4 evidence and a
+GFF3-validator-owned rejection; neither is counted as a pass. FHT C1 checks the
+BUSCO component sum against total, refusing counts outside JavaScript’s safe
+integer range because their input precision cannot be guaranteed. Contract and suite pins are independent,
+verified before scoring; prior pins remain in `drafts/provenance.json`. The four
+former FHT promotion candidates now carry upstream D3 acceptance for file identity
+only, without a claim of biological derivation. These results never add to
+the 291. Full breakdown, and the list of what is not implemented or claimed:
 [`docs/CONFORMANCE.md`](docs/CONFORMANCE.md), and [`docs/USAGE.md`](docs/USAGE.md) for recipes.
 
 The same vectors were also run through the released Python toolkit
-(`fair-bioheaders` 0.11.0) for comparison: `npm run capability:toolkit` reports
+(`fair-bioheaders` 0.12.0) for comparison: `npm run capability:toolkit` reports
 validity on 217 uncompressed sequence vectors and byte-equality of `strip` on the
 77 valid ones, with no disagreements.
+
+A requested draft suite without a complete pin is refused before any suite is
+scored (issue #8, reaffirmed 2026-11-16). Missing or partial suite provenance exits
+2 with `NOTHING SCORED`; no supplied existing suite path exits 3. The low-level
+pin-view API can report absence, but neither runner nor suite-check CLI treats it
+as verified evidence. Shipped pins and default released behavior are unchanged.
 
 ## Limits you should know about
 
@@ -231,12 +262,26 @@ validity on 217 uncompressed sequence vectors and byte-equality of `strip` on th
   `subtle.digest` supports SHA-1/256/384/512 but not SHA-512/256, so a browser or
   Deno/Bun build needs a pure-JavaScript SHA-512/256 implementation. None is
   included, and browser support is not claimed.
-- **Whole-file bytes in memory.** There is no streaming reader; the 64 MiB and
-  1 MiB header limits of `docs/FORMAT.md` are enforced for the header block, and
-  gzip/BGZF input is decompressed in one step.
-- **No `format`-by-annotation shortcuts.** `date` and `uri` are asserted through
-  `ajv-formats`, because 2020-12 leaves `format` as an annotation and a silent
-  validator would accept `dateCreated: "2022-13-45"`. This holds inside the draft
+- **One pass, bounded memory.** Every reader scans the bytes once: the header
+  lines are kept (at most 1 MiB and 10,000 lines, the limits of `docs/FORMAT.md`)
+  and every other byte goes straight into the SHA-512/256 hash. `inspectFile`
+  reads a plain file in 1 MiB chunks, so its size is not limited (files over
+  2 GiB are tested). In-memory gzip/BGZF decompression (`inspectBytes`,
+  `inspectFile`, `stripBytes`, `stripFile`, `decompress`) stops at
+  `maxDecompressedBytes`, 1 GiB by default, with an error in the reading instead
+  of exhausting memory. `inspectFileAsync`, `inspectStream` and `stripFileTo`
+  decompress as a stream and have no such limit. The 64 MiB metadata-file limit
+  does not arise: this library reads no metadata files. The one exception is the
+  FHGM draft lane on a GFF3 file, which also keeps the file's own feature index
+  for K4 (each row's `type` and `ID`, and at most 20 listed malformed rows); a
+  FASTA or GFA file is never indexed, whichever draft lanes are open.
+- **No `format`-by-annotation shortcuts.** `date` is asserted through
+  `ajv-formats` and `uri` through this library's own RFC 3986 check
+  (`src/uri.js`), because 2020-12 leaves `format` as an annotation and a silent
+  validator would accept `dateCreated: "2022-13-45"`. The `ajv-formats` `uri`
+  check refuses a URI with an empty hier-part (`urn:`, `doi:`, `mailto:`), which
+  RFC 3986 and the Python toolkit accept; such a value passes `format: uri` here
+  too, and R14 still warns about it. This holds inside the draft
   lane too: the lane's tests assert that a bad `dateCreated` is refused by the
   pinned FHT contract.
 - **A draft reading is not a released-contract reading.** It is labelled in three
@@ -256,19 +301,27 @@ in [`docs/MATRIX.md`](docs/MATRIX.md):
   processor; `docs/MICRODATA.md` M2 needs HTML parsing with implied end tags).
   Nothing here reads a `.jsonld` or `.html` file.
 - **no GFF3 feature validation**, and deliberately so: `gff3-validator` owns feature
-  lines, SO terms and biology. This is also why FHGM's K4 is not implemented.
+  lines, SO terms and biology. The FHGM lane's K4 reads two columns of each feature
+  row (`type` and `ID`) to resolve a `featureId` pointer; it judges none of them.
 - **no parent-link verification by default.** A released record's parent checksum is
   metadata this library reports without recomputing. C3 recomputation runs only
   inside the FHT lane, only against parent bytes the caller hands over, and an
   unsupplied parent leaves the link `unchecked` - never `verified`.
-- **no streaming, no gzip writing, no browser, Deno or Bun build** (SHA-512/256 comes
+- **no gzip writing, no browser, Deno or Bun build** (SHA-512/256 comes
   from `node:crypto`; WebCrypto does not offer it), and no TypeScript declaration
   files.
-- **no support for FHT or FHGM.** Both are drafts; the V7 lane recognises pinned bytes
+- **no released FHT or native FHGM implementation.** This build retains historical drafts; the V7 lane recognises pinned bytes
   behind an explicit caller decision and warns on every record, which rule V7 calls
   recognition rather than adoption.
 - **no release of this library.** No npm publication, no tag, no DOI, and
   `package.json` says `0.0.0`.
+
+## Setup and API guide
+
+See [the complete installed-package quickstart and API guide](docs/GETTING-STARTED.md)
+for prerequisites, positive and rejection examples, errors, side effects and
+resource boundaries. The pinned draft lane is opt-in through `{drafts: [...]}`;
+its exact commits and digests remain recorded above and in `drafts/provenance.json`.
 
 ## Repository layout
 
@@ -279,7 +332,7 @@ in [`docs/MATRIX.md`](docs/MATRIX.md):
 | `drafts/` | the rule-V7 draft contracts, pinned by commit and SHA-256 in their own `provenance.json`; released-contract-only is `schemas/`, and that split is the point |
 | `conformance/` | vendored shared vectors plus `provenance.json` (source commit, per-file digests) |
 | `examples/` | vendored shared minimal examples used as valid fixtures |
-| `scripts/` | `run-conformance.mjs`, `check-test-report.mjs` (the accounting guard), `make-matrix.mjs`, `golden-default-off.mjs`, `check-vendoring.mjs`, `check-docs.mjs`, `check-license.mjs`, `capability/` (the dependency study, the differential checks against the toolkit and the draft-lane runner), `ci/` (workflow glue) |
+| `scripts/` | `run-conformance.mjs`, `check-test-report.mjs` (the accounting guard), `make-matrix.mjs`, `golden-default-off.mjs`, `check-vendoring.mjs`, `check-docs.mjs`, `check-license.mjs`, `capability/` (the dependency study, the differential checks against the toolkit and the draft-lane runner), `ci/` (`draft-pins.mjs`: pinned contract bytes against a checkout at that commit; `suite-pin.mjs`: the pinned development suite against a checkout at the suite commit; `draft-pin-freshness.mjs`: pinned digests against the owning repository's live default branch, advisory and non-gating) |
 | `test/` | unit tests, the vector-driven acceptance test, the default-gate golden and the workflow guard |
 | `testutil/` | test fixture builders, kept out of `test/` because `node --test` treats every file under `test/` as a test file |
 | `docs/` | `MATRIX.md` (the generated capability matrix), `CAPABILITY.md` (dependency and dialect findings), `CONFORMANCE.md` (vector results and boundaries), `USAGE.md` (recipes and the warning taxonomy) |

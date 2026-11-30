@@ -81,7 +81,7 @@ Contracts bundled (from `schemas/provenance.json`): v0.4.0 = '1.0', v0.4.1 = '1.
 ### FHT - draft
 
 ```text
-FHT: draft, no released contract, no schemaVersion claim, no w3id URL and no registry row; readable only through the V7 lane against FHT-Specification 226f923c28b6 (sha256 59ad9641adcb...)
+FHT: draft in this consumer, no released contract selection, no released version claim, no w3id alias and no registry row; FHT development records require schemaVersion 1.0; readable only through the V7 lane against FHT-Specification eb6c36d37771 (sha256 b62c4e227042...)
 ```
 
 | operation \ serialization | fasta | gfa | gff3 | model-records | jsonld | microdata |
@@ -94,13 +94,14 @@ FHT: draft, no released contract, no schemaVersion claim, no w3id URL and no reg
 | strip the header | yes [^9] | n/a [^22] | n/a [^23] | n/a [^24] | n/a [^25] | n/a [^26] |
 | write a header | no [^10] | no [^10] | no [^10] | no [^10] | no [^10] | no [^10] |
 
-No contract, no registry row, no `schemaVersion` claim and no w3id URL. Read only through the
-V7 lane against FHT-Specification at 226f923c28b680edb3c546e99a751482d06aef1a (sha256 `59ad9641adcb0e5591045c2d894c066d1adc9984cca84c5ff6502f8dad88487e`).
+No released selection, released registry row or consumer w3id alias. Read only through the
+The pinned development contract requires the record field `schemaVersion: 1.0`.
+V7 lane against FHT-Specification at eb6c36d37771918a754d12719a29cad1876fb73c (sha256 `b62c4e227042e162b43d2c461cfe6c3ece3806636ca88a4cf9b0b2f902fb1fc3`).
 
 ### FHGM - draft, nested records inside an FHGFF3 header
 
 ```text
-FHGM: draft, no released contract, no schemaVersion claim, no w3id URL and no registry row; readable only through the V7 lane against FHGM-Specification ac3d37b30333 (sha256 bf1553cac04d...)
+FHGM: draft in this consumer, no released contract selection, no released version claim, no w3id alias and no registry row; readable only through the V7 lane against FHGM-Specification 06176262f982 (sha256 b7075e5872e0...)
 ```
 
 | operation \ serialization | fasta | gfa | gff3 | model-records | jsonld | microdata |
@@ -113,8 +114,8 @@ FHGM: draft, no released contract, no schemaVersion claim, no w3id URL and no re
 | strip the header | n/a [^31] | n/a [^31] | n/a [^31] | yes [^38] | n/a [^33] | n/a [^34] |
 | write a header | no [^10] | no [^10] | no [^10] | no [^10] | no [^10] | no [^10] |
 
-No contract, no registry row, no `schemaVersion` claim and no w3id URL. Read only through the
-V7 lane against FHGM-Specification at ac3d37b3033312844fc3151217731928ae33aa54 (sha256 `bf1553cac04dc88d8afaff1d39bc50360342e1ebedac4b73dfe3dff570ff410f`).
+No released selection, released registry row or consumer w3id alias. Read only through the
+V7 lane against FHGM-Specification at 06176262f9824f26d974a15d8feeebde1fbeb0a8 (sha256 `b7075e5872e0a5ffce5ae61c590ce182f1f219fa269413cad3b1a966753cfeae`).
 
 ## Contract versions this build can select
 
@@ -151,7 +152,47 @@ number 1 against `schemas/fhr-1.json`, v0.3.1, with a deprecation warning.
 ## Draft-lane rules, by name
 
 FHT's rules are C1 to C3 and FHGM's are B1 and K1 to K6, drafted in their own
-repositories. Which of them run here, and which do not:
+repositories.
+
+The lane reads two pinned things and they are separate claims: the contract bytes at
+`eb6c36d37771918a754d12719a29cad1876fb73c` (sha256 `b62c4e227042e162…`), and the development suite this
+build verifies at `e6ba1c737c9caddc53b99a4a107825d7a16a4765` - manifest `conformance/manifest.json`, sha256
+`d0147d3ad97c0fad…`, 93 vectors across 89146 bytes, whose 3 contract
+rules carry the C1/C2/C3 ids listed below. The guard is
+`scripts/ci/suite-pin.mjs`, and it refuses any other suite revision, so no draft
+count in this repository is attributed to a revision that was never checked.
+The re-pin of 2026-11-18 moved the contract bytes themselves for the first time: the
+pinned contract grew `mixed` to a fifth `MoleculeType` value, made `properties.schema` a
+const admitting only the raw-main citation while the type is a draft, and made the
+remaining patterns dialect-portable (FHT-Specification#54); contract and suite were
+re-pinned together because the new suite cannot be scored against the old bytes.
+
+FHGM is the same shape, over three artifacts: the record contract at
+`06176262f9824f26d974a15d8feeebde1fbeb0a8` (sha256 `b7075e5872e0a5ff…`), the transport overlay beside it at
+`019bc29e32ce225791053dd2ce323bb91f304ce1` (sha256 `533b3120f4a86590…`), and the suite
+this build verifies at `e8e26d7cb9024b83e474045291f56a46e57a1ecf` - manifest
+`development/conformance/manifest.json`, sha256 `d42b621165951dc0…`,
+92 vectors across 113389 bytes, labelled B1/K1/K2/K3/K4/K5/K6. Before the
+re-pin of 2026-11-16 this registry stated no suite revision for FHGM at all, so its
+draft-lane run could only print `UNPINNED`; the guard is the same one and it refuses
+any other suite bytes. That re-pin left the record contract where it was; the
+re-pin of 2026-11-18 moved all three FHGM byte sets together, and each of the three
+commit fields above was checked to name a revision at which its artifact is
+byte-identical to the owning repository's live main (git blob, not timestamp).
+
+Two semantics travel with these bytes that no digest diff and no vector count shows.
+FHGM-Specification#29 widened what a `layers.model` **pass** means: on top of the previous
+checks, a pass now additionally implies trimmed invisible-character-free text, an RFC 3986
+scheme with a real host for every link, non-blank deposits, NFC-unique identifiers, and a
+root-level gene target. A matrix that only prints pins would hide that behind identical
+rule ids, so it is stated here as a note; this build's current standing against it is
+measured and reported in `docs/CONFORMANCE.md`, not asserted in this generated file. And
+K4 still cannot abstain: FAIR-bioHeaders-Tools-JavaScript#11 records that a feature layer
+with no usable rows yields `reject` where the disagreement with gff3-validator is about an
+abstention, so pinning this suite means running a lane whose K4 abstention semantics are
+disputed upstream - a stated condition of the pin, not a settled fact about the draft.
+
+Which of the rules run here, and which do not:
 
 | rule | type | here | what it covers, or why it does not run |
 | --- | --- | --- | --- |
@@ -159,14 +200,14 @@ repositories. Which of them run here, and which do not:
 | C2 | FHT | yes | schema-URL closure, inside the pinned bytes: another type's URL or an arbitrary URL fails the contract and never selects FHT |
 | C3 | FHT | yes | parent-link verdicts `checked-pass` / `checked-fail` / `unchecked`, against parent bytes the caller supplies; never assumed, never invented |
 | B1 | FHGM | yes | the released FHGFF3 schema and the exact-byte checksum must hold before any model verdict exists; with them false the verdict is `not-checked` |
-| K1 | FHGM | yes | transport: R15 admits extension fields from FHGFF3 1.1, and `x-fhgm-models` holds one or more records. `overlay: true` also applies the pinned transport overlay, which is narrower: it names the v0.5.0 citation and 1.1 outright |
+| K1 | FHGM | yes | transport: R15 admits extension fields from FHGFF3 1.1, and `x-fhgm-models` holds one or more records. `overlay: true` also applies the pinned transport overlay, which since FHGM-Specification#17 admits either released base as a closed pairing - v0.5.0 with 1.1, or v0.6.0 with 1.2 - and refuses a citation and version that contradict each other |
 | K2 | FHGM | yes | every record validates against the pinned record contract (`modelId`, `modelVersion`, `featureId`, `reference` required, objects closed) |
 | K3 | FHGM | yes | `modelId` unique within a snapshot; a shared id is ambiguous and rejects that snapshot, current or supplied predecessor |
-| K4 | FHGM | no | K4 resolves a record featureId, percent-decoded, to exactly one local gene row, which needs the GFF3 feature layer; this library reads the FHGFF3 header and nothing below it, so feature lines belong to gff3-validator |
+| K4 | FHGM | yes | a record featureId as written against the percent-decoded ID and type of the enclosing file's GFF3 feature rows - two facts per row, read by src/features.js or injected by the caller as options.features; exactly one gene row passes. not-checked: no resolver supplied, so K4 ran against nothing and claims nothing. unchecked: the layer was supplied but cannot be trusted (a row without nine fields, compressed content at the direct call), so K4 neither passes nor rejects. SO-term correctness, coordinates, parent/child structure and every other feature and biology rule belong to gff3-validator; reading two columns of a row does not validate it |
 | K5 | FHGM | yes | a record reference shares at least one comparable form with the file genome link and never contradicts it |
 | K6 | FHGM | yes | predecessor verdicts `resolvable` / `unresolvable` / `ambiguous`, against explicitly supplied prior snapshots only |
 
-The rule ids this module knows are B1, K1, K2, K3, K4, K5, K6; the ones that run are B1, K1, K2, K3, K5, K6.
+The rule ids this module knows are B1, K1, K2, K3, K4, K5, K6; the ones that run are B1, K1, K2, K3, K4, K5, K6.
 
 ## What a lane reading says
 
@@ -177,7 +218,7 @@ machine-checkable (`test/draft-lane.test.mjs`):
 {
   "schema": { "type": "FHT", "release": null, "schemaVersion": null, "rule": "V7" },
   "warnings": [
-    "FHT: warning: schema https://raw.githubusercontent.com/FAIR-bioHeaders/FHT-Specification/main/fht.json is an unreleased draft (commit 226f923c28b680edb3c546e99a751482d06aef1a, sha256 59ad9641adcb0e5591045c2d894c066d1adc9984cca84c5ff6502f8dad88487e of those bytes); read against that pinned draft, not a released schema"
+    "FHT: warning: schema https://raw.githubusercontent.com/FAIR-bioHeaders/FHT-Specification/main/fht.json is an unreleased draft (commit eb6c36d37771918a754d12719a29cad1876fb73c, sha256 b62c4e227042e162b43d2c461cfe6c3ece3806636ca88a4cf9b0b2f902fb1fc3 of those bytes); read against that pinned draft, not a released schema"
   ]
 }
 ```
@@ -245,8 +286,8 @@ draft types' own suites stay in their own repositories and are run separately
 [^33]: FHGM has no jsonld serialization: it is not defined for that container
 [^34]: FHGM has no microdata serialization: it is not defined for that container
 [^35]: an FHGM record carries no schema, schemaVersion or checksum of its own: the file is routed by its FHGFF3 citation under V1 to V3, so there is no contract selection to make at the record
-[^36]: FHGM is a draft: this works only where the caller opened the rule-V7 lane for it, and the reading is labelled draft, not a released-contract result; K1 transport, K2 record contract, K3 modelId uniqueness, K5 reference agreement and K6 predecessor verdicts are implemented here, K4 is not
+[^36]: FHGM is a draft: this works only where the caller opened the rule-V7 lane for it, and the reading is labelled draft, not a released-contract result; K1 transport, K2 record contract, K3 modelId uniqueness, K4 feature-target resolution against the enclosing file's own row IDs or an injected resolver, K5 reference agreement and K6 predecessor verdicts are implemented here; K4 without a feature layer reports not-checked or unchecked, never a pass
 [^37]: the enclosing FHGFF3 file checksum covers every embedded record byte (docs/FORMAT.md R3); the record itself carries no checksum to verify; the recomputation is the FHGFF3 reading's, reported under FHGFF3/verifyChecksum/gff3
 [^38]: strip removes the enclosing FHGFF3 header block, which takes the records with it: it is a byte operation on the header lines and names no contract
 
-Digest of this generated document: `1a62af16176318d9d8b18495f372ab70`.
+Digest of this generated document: `17d49657993008f3581bf7b314fb3b5e`.

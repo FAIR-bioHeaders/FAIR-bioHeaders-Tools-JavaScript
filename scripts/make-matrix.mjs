@@ -22,7 +22,7 @@ import { fileURLToPath } from 'node:url';
 
 import { CONTAINERS, OPERATIONS, RELEASED_TYPES, SERIALIZATIONS, SUPPORT, TYPES, TYPE_IDS, capabilityRows, describeType } from '../src/types.js';
 import { draftEntry } from '../src/drafts.js';
-import { FHGM_NOT_SUPPORTED, FHGM_RULES, fhgmRuleCoverage } from '../src/fhgm.js';
+import { FHGM_RULES, fhgmRuleCoverage } from '../src/fhgm.js';
 import { provenance as releasedProvenance } from '../src/registry.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -127,7 +127,8 @@ for (const typeId of TYPE_IDS) {
     lines.push('Contracts bundled (from `schemas/provenance.json`): ' + versions + '.');
   } else {
     const entry = draftEntry(typeId);
-    lines.push('No contract, no registry row, no `schemaVersion` claim and no w3id URL. Read only through the');
+    lines.push('No released selection, released registry row or consumer w3id alias. Read only through the');
+    if (typeId === 'FHT') lines.push('The pinned development contract requires the record field `schemaVersion: 1.0`.');
     lines.push(`V7 lane against ${entry.repository} at ${entry.commit} (sha256 \`${entry.sha256}\`).`);
   }
   lines.push('');
@@ -164,7 +165,66 @@ lines.push('');
 lines.push('## Draft-lane rules, by name');
 lines.push('');
 lines.push('FHT\'s rules are C1 to C3 and FHGM\'s are B1 and K1 to K6, drafted in their own');
-lines.push('repositories. Which of them run here, and which do not:');
+lines.push('repositories.');
+lines.push('');
+const fhtPin = draftEntry('FHT');
+if (fhtPin.suiteCommit !== null && fhtPin.suiteManifestSha256 !== null) {
+  lines.push('The lane reads two pinned things and they are separate claims: the contract bytes at');
+  lines.push(`\`${fhtPin.commit}\` (sha256 \`${fhtPin.sha256.slice(0, 16)}…\`), and the development suite this`);
+  lines.push(`build verifies at \`${fhtPin.suiteCommit}\` - manifest \`${fhtPin.suiteManifest}\`, sha256`);
+  lines.push(`\`${fhtPin.suiteManifestSha256.slice(0, 16)}…\`, ${fhtPin.suiteVectors} vectors across ${fhtPin.suiteManifestBytes} bytes, whose ${(fhtPin.suiteRules ?? []).length} contract`);
+  lines.push(`rules carry the ${(fhtPin.suiteRules ?? []).join('/')} ids listed below. The guard is`);
+  lines.push('`scripts/ci/suite-pin.mjs`, and it refuses any other suite revision, so no draft');
+  lines.push('count in this repository is attributed to a revision that was never checked.');
+  if (fhtPin.commit === fhtPin.suiteCommit) {
+    lines.push('(The two values above are the same commit by design: the 2026-11-18 re-pin found one');
+    lines.push('commit that last touched both files, and the registry repeats it so the check is');
+    lines.push('uniform - two fields, two claims, one revision.)');
+  }
+  lines.push('The re-pin of 2026-11-18 moved the contract bytes themselves for the first time: the');
+  lines.push('pinned contract grew `mixed` to a fifth `MoleculeType` value, made `properties.schema` a');
+  lines.push('const admitting only the raw-main citation while the type is a draft, and made the');
+  lines.push('remaining patterns dialect-portable (FHT-Specification#54); contract and suite were');
+  lines.push('re-pinned together because the new suite cannot be scored against the old bytes.');
+} else {
+  lines.push('No FHT suite pin is stated, so this build names no suite revision for FHT and no');
+  lines.push('draft count here may claim one.');
+}
+const fhgmPin = draftEntry('FHGM');
+if (fhgmPin.suiteCommit !== null && fhgmPin.suiteManifestSha256 !== null) {
+  lines.push('');
+  lines.push('FHGM is the same shape, over three artifacts: the record contract at');
+  lines.push(`\`${fhgmPin.commit}\` (sha256 \`${fhgmPin.sha256.slice(0, 16)}…\`), the transport overlay beside it at`);
+  lines.push(`\`${fhgmPin.overlay?.commit}\` (sha256 \`${fhgmPin.overlay?.sha256.slice(0, 16)}…\`), and the suite`);
+  lines.push(`this build verifies at \`${fhgmPin.suiteCommit}\` - manifest`);
+  lines.push(`\`${fhgmPin.suiteManifest}\`, sha256 \`${fhgmPin.suiteManifestSha256.slice(0, 16)}…\`,`);
+  lines.push(`${fhgmPin.suiteVectors} vectors across ${fhgmPin.suiteManifestBytes} bytes, labelled ${(fhgmPin.suiteRules ?? []).join('/')}. Before the`);
+  lines.push('re-pin of 2026-11-16 this registry stated no suite revision for FHGM at all, so its');
+  lines.push('draft-lane run could only print `UNPINNED`; the guard is the same one and it refuses');
+  lines.push('any other suite bytes. That re-pin left the record contract where it was; the');
+  lines.push('re-pin of 2026-11-18 moved all three FHGM byte sets together, and each of the three');
+  lines.push('commit fields above was checked to name a revision at which its artifact is');
+  lines.push('byte-identical to the owning repository\'s live main (git blob, not timestamp).');
+  lines.push('');
+  lines.push('Two semantics travel with these bytes that no digest diff and no vector count shows.');
+  lines.push('FHGM-Specification#29 widened what a `layers.model` **pass** means: on top of the previous');
+  lines.push('checks, a pass now additionally implies trimmed invisible-character-free text, an RFC 3986');
+  lines.push('scheme with a real host for every link, non-blank deposits, NFC-unique identifiers, and a');
+  lines.push('root-level gene target. A matrix that only prints pins would hide that behind identical');
+  lines.push('rule ids, so it is stated here as a note; this build\'s current standing against it is');
+  lines.push('measured and reported in `docs/CONFORMANCE.md`, not asserted in this generated file. And');
+  lines.push('K4 still cannot abstain: FAIR-bioHeaders-Tools-JavaScript#11 records that a feature layer');
+  lines.push('with no usable rows yields `reject` where the disagreement with gff3-validator is about an');
+  lines.push('abstention, so pinning this suite means running a lane whose K4 abstention semantics are');
+  lines.push('disputed upstream - a stated condition of the pin, not a settled fact about the draft.');
+} else if (fhgmPin.suiteCommit === null) {
+  lines.push('');
+  lines.push('FHGM states no suite pin in `drafts/provenance.json`, so its draft-lane run is');
+  lines.push('labelled `UNPINNED`: the numbers it prints describe the checkout it was handed,');
+  lines.push('and this build makes no claim about which revision that was.');
+}
+lines.push('');
+lines.push('Which of the rules run here, and which do not:');
 lines.push('');
 lines.push('| rule | type | here | what it covers, or why it does not run |');
 lines.push('| --- | --- | --- | --- |');
@@ -172,10 +232,11 @@ lines.push('| C1 | FHT | yes | the parsed metadata validates against the pinned 
 lines.push('| C2 | FHT | yes | schema-URL closure, inside the pinned bytes: another type\'s URL or an arbitrary URL fails the contract and never selects FHT |');
 lines.push('| C3 | FHT | yes | parent-link verdicts `checked-pass` / `checked-fail` / `unchecked`, against parent bytes the caller supplies; never assumed, never invented |');
 lines.push('| B1 | FHGM | yes | the released FHGFF3 schema and the exact-byte checksum must hold before any model verdict exists; with them false the verdict is `not-checked` |');
-lines.push('| K1 | FHGM | yes | transport: R15 admits extension fields from FHGFF3 1.1, and `x-fhgm-models` holds one or more records. `overlay: true` also applies the pinned transport overlay, which is narrower: it names the v0.5.0 citation and 1.1 outright |');
+lines.push('| K1 | FHGM | yes | transport: R15 admits extension fields from FHGFF3 1.1, and `x-fhgm-models` holds one or more records. `overlay: true` also applies the pinned transport overlay, which since FHGM-Specification#17 admits either released base as a closed pairing - v0.5.0 with 1.1, or v0.6.0 with 1.2 - and refuses a citation and version that contradict each other |');
 lines.push('| K2 | FHGM | yes | every record validates against the pinned record contract (`modelId`, `modelVersion`, `featureId`, `reference` required, objects closed) |');
 lines.push('| K3 | FHGM | yes | `modelId` unique within a snapshot; a shared id is ambiguous and rejects that snapshot, current or supplied predecessor |');
-lines.push(`| K4 | FHGM | no | ${FHGM_NOT_SUPPORTED.K4.reason} |`);
+const k4 = fhgmRuleCoverage().boundaries.K4;
+lines.push(`| K4 | FHGM | yes | ${k4.resolves}. ${k4.withoutFeatureLayer}. ${k4.unusableFeatureLayer}. ${k4.stillElsewhere} |`);
 lines.push('| K5 | FHGM | yes | a record reference shares at least one comparable form with the file genome link and never contradicts it |');
 lines.push('| K6 | FHGM | yes | predecessor verdicts `resolvable` / `unresolvable` / `ambiguous`, against explicitly supplied prior snapshots only |');
 lines.push('');

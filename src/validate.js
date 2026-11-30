@@ -19,6 +19,11 @@
  * - required values are non-empty;
  * - R14 link schemes.
  *
+ * The `ajv` entry point, configuration and asserted formats are exported values
+ * (`AJV_ENTRY`, `AJV_CONFIG`, `AJV_FORMATS`) and every instance comes from
+ * `createCompiler()`, so the guarantee is a thing a test can read rather than a
+ * thing a call site can quietly change. `test/ajv-config.test.mjs` asserts it.
+ *
  * @module validate
  */
 
@@ -27,37 +32,48 @@ import { createRequire } from 'node:module';
 import { HeaderError } from './errors.js';
 import { loadSchema } from './registry.js';
 import { loadDraft } from './drafts.js';
+import { isUri } from './uri.js';
 
 /**
  * The `ajv` entry point this library validates on: the draft/2020-12 build.
  *
- * Exported rather than left inline because it is load-bearing. The released
- * contracts declare `"$schema": "https://json-schema.org/draft/2020-12/schema"` and
- * `fhgff3.json` uses `contains`/`minContains`, a 2019-09-and-later keyword; the plain
- * `ajv` entry point is a draft-07 build, refuses the released bytes, and reads the
- * cardinality rule differently where it does not refuse them.
+ * Exported because it is load-bearing rather than incidental. The released contracts
+ * declare `"$schema": "https://json-schema.org/draft/2020-12/schema"` and
+ * `fhgff3.json` uses `contains`/`minContains`, a 2019-09-and-later keyword. The plain
+ * `ajv` entry point is a draft-07 build: it refuses the released bytes outright
+ * (`no schema with key or ref "…/draft/2020-12/schema"`), and where it does not refuse
+ * them it reads the cardinality rule differently. Measured, not assumed:
+ * `test/ajv-config.test.mjs` asserts the refusal from the vendored bytes.
  */
 export const AJV_ENTRY = 'ajv/dist/2020';
 
 /**
- * The configuration every contract in this library is compiled with.
+ * The configuration every contract this build compiles is compiled with.
  *
- * This object is the library's dialect guarantee, so it is a value rather than a
- * call-site literal: `test/ajv-config.test.mjs` asserts it key by key, and
- * `scripts/capability/ajv-dialect.mjs` builds its study instances from it through
- * `createCompiler()`. A literal inside a private function can be edited without any
- * test noticing - `strict: 'log'` in place of `strict: true` plus the two relaxations
- * is behaviourally identical today, passes the whole suite, and silently voids the
- * claim that this configuration was chosen deliberately against these bytes.
+ * This object is the library's dialect guarantee, so it is an exported value rather
+ * than a literal inside a private function: `test/ajv-config.test.mjs` asserts it key
+ * by key, and `scripts/capability/ajv-dialect.mjs` builds its study instances from it
+ * through `createCompiler()`, so the capability study measures the configuration in
+ * use instead of a hand-maintained copy of it.
  *
- * `strictRequired` and `strictTypes` are off because ajv's default strict mode
+ * `strictRequired` and `strictTypes` are off because `ajv`'s default strict mode
  * rejects the released `fhp.json` and `fhgff3.json` for two stylistic reasons (a
- * version gate whose `if` lists `completeness` in `required` without redeclaring it
- * in `properties`, and a `then` whose target property is a `$ref` without its own
- * `type`). Both are compile-time style checks; neither changes what a record means.
- * `strict` itself stays on so every other strict-mode violation is still an error, and
- * `validateFormats` stays on because `format` is only an annotation in 2020-12: with
- * it off, `dateCreated: "2022-13-45"` validates. See `docs/CAPABILITY.md`.
+ * version gate whose `if` lists `completeness` in `required` without redeclaring it in
+ * `properties`, and a `then` whose target property is a `$ref` without its own `type`).
+ * Both are compile-time style checks; neither changes what a record means.
+ *
+ * `strict` itself stays the boolean `true`, and that is the key a vector cannot see:
+ * every other drift in this object is observable through a failing test (a draft-07
+ * entry point, `validateFormats: false`, or either relaxation removed all fail loudly),
+ * but `strict: 'log'` alongside the two explicit relaxations compiles the same bytes
+ * with the same silence, so it would pass the whole suite while voiding the guarantee
+ * that the strict checks are still enforced for everything that is *not* deliberately
+ * relaxed. `docs/CAPABILITY.md` records the measurement.
+ *
+ * `validateFormats` stays on because `format` is only an annotation in 2020-12: with it
+ * off, `dateCreated: "2022-13-45"` validates. `allowUnionTypes` is needed because the
+ * contracts use `type` arrays. `allErrors: false` is `ajv`'s own default and is stated
+ * so that the reported set is part of the declared configuration.
  *
  * @type {Readonly<import('ajv').Options>}
  */
@@ -70,8 +86,19 @@ export const AJV_CONFIG = Object.freeze({
   allErrors: false,
 });
 
-/** The `format` keywords asserted, from `ajv-formats`. */
+/**
+ * The `format` keywords asserted.
+ *
+ * `docs/SCHEMA-VERSIONS.md` ("`format` is asserted") requires every declared format to
+ * be checked; these are the two the released contracts declare. `date` comes from
+ * `ajv-formats`. `uri` is this library's own RFC 3986 check (`src/uri.js`): the
+ * `ajv-formats` one refuses a URI with an empty hier-part (`urn:`, `doi:`, `mailto:`),
+ * which RFC 3986 and the reference toolkit both accept.
+ */
 export const AJV_FORMATS = Object.freeze(['date', 'uri']);
+
+/** The asserted formats taken from `ajv-formats`. */
+const AJV_FORMATS_PACKAGE = Object.freeze(['date']);
 
 const require = createRequire(import.meta.url);
 const Ajv2020 = require(AJV_ENTRY).default;
@@ -79,32 +106,31 @@ const addFormats = require('ajv-formats').default;
 
 /**
  * Accepted link schemes (FORMAT.md R14). `http`, `https` and `ftp` additionally
- * need `//` and a host.
+ * need `//` and something after it that is not another `/`.
  */
 const LINK_SCHEMES_REQUIRING_AUTHORITY = new Set(['http', 'https', 'ftp']);
 const LINK_SCHEMES = new Set(['urn', 'doi', 'info']);
 
-/** RFC 3987 section 4.1 bidirectional formatting characters. */
-const BIDI_CHARS = /[\u200e\u200f\u202a-\u202e]/;
+/**
+ * A URI-shaped value: a scheme, a colon and at least one character, none of them
+ * whitespace, a control character or a bidirectional formatting character
+ * (RFC 3987 section 4.1). The same form the reference toolkit tests for R14.
+ */
+const URI_FORM = /^([A-Za-z][A-Za-z0-9+.-]*):([^\p{White_Space}\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]+)$/u;
 
 /**
  * @param {string} value a `format: uri` value, as written
  * @returns {boolean} whether R14 accepts its link scheme without a warning
  */
 export function hasAcceptedLinkScheme(value) {
-  if (typeof value !== 'string' || value.length === 0) return false;
-  // A value with whitespace, a control character or a bidirectional formatting
-  // character anywhere has no accepted scheme.
-  if (/[\p{White_Space}\u0000-\u0020\u007f-\u009f]/u.test(value) || BIDI_CHARS.test(value)) return false;
-  const match = /^([A-Za-z][A-Za-z0-9+.-]*):(.*)$/s.exec(value);
+  if (typeof value !== 'string') return false;
+  const match = URI_FORM.exec(value);
   if (match === null) return false;
   const scheme = match[1].toLowerCase();
   if (LINK_SCHEMES.has(scheme)) return true;
   if (LINK_SCHEMES_REQUIRING_AUTHORITY.has(scheme)) {
-    const authority = /^\/\/([^/?#]*)/.exec(match[2]);
-    if (authority === null) return false;
-    const host = authority[1].split('@').pop().split(':')[0];
-    return host.length > 0;
+    const rest = match[2];
+    return rest.startsWith('//') && rest.length > 2 && rest[2] !== '/';
   }
   return false;
 }
@@ -114,25 +140,29 @@ let ajv = null;
 const compiled = new Map();
 
 /**
- * A fresh `ajv` instance built from the configuration this library guarantees.
+ * A fresh `ajv` instance carrying the configuration this library guarantees.
  *
- * The capability study and the tests construct their instances through here rather
- * than restating the literals, so a change to `AJV_CONFIG` changes the study too -
- * the study measures the configuration in use, not a copy of it someone maintained
- * by hand. Overrides are explicit and local: `createCompiler({ strict: 'log' })` says
- * which property is being varied.
+ * This is the only place an `ajv` instance is constructed. The capability study and
+ * the tests build theirs through here, so a change to `AJV_CONFIG` changes what they
+ * measure; a study that restated the literals would keep reporting the properties of
+ * a configuration the library no longer uses.
+ *
+ * Overrides exist for counterfactuals and are explicit at every call site, so each one
+ * names the key it varies — `createCompiler({ validateFormats: false })` is a statement
+ * about `validateFormats`, not an undocumented second configuration.
  *
  * @param {Partial<import('ajv').Options>} [overrides]
  * @returns {import('ajv').default}
  */
 export function createCompiler(overrides = {}) {
   const instance = new Ajv2020({ ...AJV_CONFIG, ...overrides });
-  addFormats(instance, { formats: [...AJV_FORMATS] });
+  addFormats(instance, { formats: [...AJV_FORMATS_PACKAGE] });
+  instance.addFormat('uri', { type: 'string', validate: isUri });
   return instance;
 }
 
 /**
- * The shared `ajv` instance every contract in this library is compiled on.
+ * The shared `ajv` instance for released family contracts.
  *
  * @returns {import('ajv').default}
  */
@@ -335,31 +365,31 @@ export function linkSchemeWarnings(record, type, release) {
  * @param {Set<object>} [onPath] schema nodes already on this recursion path
  * @returns {Array<Array<string|null>>}
  */
-function collectUriPaths(root, node, prefix = [], onPath = new Set()) {
+function collectUriPaths(root, node, prefix = [], onPath = new Set(), mode = 'uri') {
   if (node === null || typeof node !== 'object' || Array.isArray(node)) return [];
   if (onPath.has(/** @type {object} */ (node))) return [];
   const schema = /** @type {Record<string, unknown>} */ (node);
   const here = new Set(onPath).add(schema);
   const found = [];
-  if (schema.format === 'uri') found.push([...prefix]);
+  if (mode === 'checksum' ? prefix.at(-1) === 'checksum' : schema.format === 'uri') found.push([...prefix]);
   if (schema.properties !== null && typeof schema.properties === 'object') {
     for (const [name, child] of Object.entries(/** @type {Record<string, unknown>} */ (schema.properties))) {
-      found.push(...collectUriPaths(root, child, [...prefix, name], here));
+      found.push(...collectUriPaths(root, child, [...prefix, name], here, mode));
     }
   }
   if (typeof schema.items === 'object' && schema.items !== null) {
-    found.push(...collectUriPaths(root, schema.items, [...prefix, null], here));
+    found.push(...collectUriPaths(root, schema.items, [...prefix, null], here, mode));
   }
   for (const branch of ['anyOf', 'oneOf', 'allOf']) {
     if (Array.isArray(schema[branch])) {
       for (const child of schema[branch]) {
-        found.push(...collectUriPaths(root, child, prefix, here));
+        found.push(...collectUriPaths(root, child, prefix, here, mode));
       }
     }
   }
   if (typeof schema.$ref === 'string' && schema.$ref.startsWith('#/')) {
     const target = resolvePointer(root, schema.$ref);
-    if (target !== undefined) found.push(...collectUriPaths(root, target, prefix, here));
+    if (target !== undefined) found.push(...collectUriPaths(root, target, prefix, here, mode));
   }
   return found;
 }
@@ -421,11 +451,39 @@ function readPaths(data, path, shown) {
  * @param {import('./selection.js').Selection} selection
  * @returns {ValidationResult}
  */
+// C1 is an owning-reader predicate: JSON Schema owns missing/type/range errors.
+// Parsing uses Numbers: refuse unsafe counts rather than credit a rounded value.
+function fhtCompletenessErrors(record) {
+  const value = record?.completeness;
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return [];
+  const components = ['completeSingle', 'completeDuplicated', 'fragmented', 'missing'];
+  if (![...components, 'total'].every((key) => Object.hasOwn(value, key)
+      && typeof value[key] === 'number' && Number.isInteger(value[key]))) return [];
+  if (![...components, 'total'].every((key) => Number.isSafeInteger(value[key]))) {
+    return ['C1: completeness counts exceed the safe integer range of this reader; exact comparison is unavailable'];
+  }
+  const sum = components.reduce((total, key) => total + BigInt(value[key]), 0n);
+  return sum === BigInt(value.total) ? []
+    : [`C1: completeness component counts must sum to total (sum ${sum}, total ${value.total})`];
+}
+
 export function validateRecord(record, selection) {
   const draft = selection.rule === 'V7';
   const { validate, entry } = draft ? draftValidator(selection.type, 'contract') : validator(selection.type, selection.release);
   const ok = validate(record);
   const errors = ok ? [] : (validate.errors ?? []).map((error) => formatError(error));
+  if (draft && selection.type === 'FHT') errors.push(...fhtCompletenessErrors(record));
+  const document = contractDocument(selection.type, selection.release);
+  const checked = new Set();
+  for (const path of collectUriPaths(document, document, [], new Set(), 'checksum')) {
+    for (const item of readPaths(record, path, '')) {
+      if (checked.has(item.path)) continue;
+      checked.add(item.path);
+      if (typeof item.value === 'string' && !/^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$/.test(item.value)) {
+        errors.push(`R4: ${item.path} must be canonical padded base64 of a 32-byte checksum`);
+      }
+    }
+  }
   const warnings = [...emptyValueWarnings(record, selection.type), ...linkSchemeWarnings(record, selection.type, selection.release)];
   if (selection.warning !== undefined) warnings.push(selection.warning);
   return {

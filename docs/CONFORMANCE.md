@@ -1,3 +1,9 @@
+# Round 15 runtime policy update
+
+See [ROUND15-READINESS.md](ROUND15-READINESS.md) for the explicit D9/D10 runtime
+change, preserved historical291 ledger, separate canonical counterparts and
+64-case policy receipt. Older measured counts below remain dated evidence.
+
 # Conformance: what the shared vectors say about this build
 
 Acceptance is FAIR-bioHeaders-Specification's own conformance suite — 291 vectors,
@@ -17,17 +23,19 @@ npm run check:vendoring    # the vendored copies AND the pinned drafts match the
 | Field | Value |
 | --- | --- |
 | repository | [FAIR-bioHeaders-Specification](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Specification) |
-| ref | `main` |
-| commit | `a60bc02ad94c364e4bff30d43561c60663d72beb` |
+| ref | tag `v0.6.0` |
+| commit | `0ae18b00ee4bd71ab2dc28bae706b0f9d195076b` |
 | path | `conformance/` |
-| retrieved | 2026-11-14 |
-| manifest SHA-256 | `bc3edf9e9d2e248b70c7c90eb6011a83054b201547c1f4ddb5576baaa5ee0989` |
-| combined digest | `8708420cb7ad2aed…`, recomputed by `npm run check:vendoring` |
+| retrieved | 2026-11-18 |
+| manifest SHA-256 | `cdbb79b1fbfda52b27a9f54b73d3bae1efb662efcbb4c41ba02b9e3be40a51e1` |
+| combined digest | `346615a0541fcad6…`, recomputed by `npm run check:vendoring` |
 
-The vector *files* are byte-identical to those at tag `v0.6.0`
-(`0ae18b00ee4bd71ab2dc28bae706b0f9d195076b`); `main` differs only in
-`conformance/manifest.json`, where the retired `converterResults` field was
-removed, and in `conformance/README.md`. Every file carries its SHA-256 in
+Every file is byte-identical to `conformance/` at tag `v0.6.0`. The first copy
+(2026-11-14) came from `main` at `a60bc02` and matched no tag: its
+`manifest.json` lacked the `converterResults` field of two vectors and its
+`README.md` had been reworded. It was re-vendored from the tag on 2026-11-18;
+no vector file changed. The tests read the vector count from
+`conformance/provenance.json` instead of restating it. Every file carries its SHA-256 in
 `conformance/provenance.json`; `.gitattributes` keeps line endings untouched, and
 `conformance/**` is never edited here — vectors are generated and reviewed
 upstream by `scripts/make_conformance.py`.
@@ -119,76 +127,67 @@ Also unexercised by the suite, so untested by anything here rather than merely
 "not failed":
 
 - the reader's byte/node/depth limits beyond what the vectors' headers reach;
-- 64 MiB metadata-file handling and streaming or partial reads (there is no
-  streaming reader);
+- 64 MiB metadata-file handling (no metadata file is read). Streaming is tested
+  here rather than by the suite: `test/streaming.test.mjs` reads every runnable
+  vector in 1-, 2-, 3-, 7- and 4096-byte chunks and requires the in-memory
+  reading, and reads a sparse file over 2 GiB;
 - writers of every kind: no combine, no YAML/JSON/JSON-LD/microdata output, so J7,
   J8 and M5-class writer obligations are not exercised here at all;
 - integers beyond `Number.MAX_SAFE_INTEGER`, which the suite never uses;
 - the v0.3.0 copy of `fhr.json`, which no vector cites (v0.3.1 is the FHR 1 release
   V6 names) — it is bundled so V2/V3 can answer a v0.3.0 citation as a known
   release rather than as `unsupported-version`;
-- FHGM K4 (feature-target resolution), declared not-supported-yet above rather than
-  approximated from the header alone;
+- FHGM K4 (feature-target resolution) when a reading has no feature layer, or one
+  whose rows cannot be trusted: the default lane indexes the enclosing file's own
+  rows for their `ID` and `type`, and without usable rows the verdict is
+  `not-checked` or `unchecked` - a declared gap, never a pass and never a
+  rejection;
 - parent-link recomputation for the released types: no released rule makes a
   recomputed mismatch a rejection, so `verifyParentLinks` runs only inside the FHT
   lane, against parent bytes the caller hands over.
 
-## Draft-lane evidence, labelled draft and kept out of the counts above
+## Draft-lane evidence — measured 2026-11-20
 
-FHT and FHGM have no vector in the shared suite and none is vendored here: rule V7
-keeps a record that cites a draft in the development repository that owns it. What
-can be done - and is, by `node scripts/capability/draft-vectors.mjs`, also run in CI
-against the pinned commits - is to read those repositories' own development suites
-through the lane and report them separately.
+These consumer development lanes require explicit V7 opt-in and stay out of the
+shared 291-vector ledger. Family publication does not adopt a released selection
+in this library. Native FHGM differs from the historical `x-fhgm-models` extension.
 
-| draft suite | contract pinned at | suite pinned at | vectors | pass | fail | not run, and why |
-| --- | --- | --- | --- | --- | --- | --- |
-| FHT (`FHT-Specification/conformance`) | `226f923c28b680edb3c546e99a751482d06aef1a`, sha256 `59ad9641adcb0e55…` | `24d3b033ab951ef79ee9f6d17419d8ba700f1b0a`, manifest sha256 `9b07179497bdc724…` | 66 | 66 | 0 | none |
-| FHGM (`FHGM-Specification/development/conformance`) | `ac3d37b3033312844fc3151217731928ae33aa54`, sha256 `bf1553cac04dc88d…` | same commit, manifest sha256 `31f14f022ff08581…` | 31 | 26 | 0 | 5 - every vector whose verdict depends on K4, which resolves a `featureId` against the GFF3 feature layer this library does not read |
+| Artifact | Last-touch commit | SHA-256 | Downloaded bytes | Vectors / result |
+| --- | --- | --- | --- | --- |
+| FHT contract | `eb6c36d37771918a754d12719a29cad1876fb73c` | `b62c4e227042e162b43d2c461cfe6c3ece3806636ca88a4cf9b0b2f902fb1fc3` | 35,293 | C1/C2/C3 development lane |
+| FHT suite | `e6ba1c737c9caddc53b99a4a107825d7a16a4765` | `d0147d3ad97c0fad0ede94ae76340632a86a160f566b01129e592e643fd77492` | 89,146 | 93 pass / 0 fail / 0 not-run |
+| FHGM record | `06176262f9824f26d974a15d8feeebde1fbeb0a8` | `b7075e5872e0a5ffce5ae61c590ce182f1f219fa269413cad3b1a966753cfeae` | 11,522 | unchanged bytes |
+| FHGM overlay | `019bc29e32ce225791053dd2ce323bb91f304ce1` | `533b3120f4a86590f1b60a2175487597c99b646b3d092b7818b1f682c6cecf9b` | 3,191 | unchanged bytes; own last-touch revision |
+| FHGM suite | `e8e26d7cb9024b83e474045291f56a46e57a1ecf` | `d42b621165951dc0eb94ec80ff1953aae72c62d668e7a88c5b48541e41d26a64` | 113,389 | 90 pass / 0 fail / 2 not-run of 92 |
 
-Two revisions are involved and they are not the same thing, so both are pinned and both are checked, at their own revision:
+Total: **183 pass / 0 fail / 2 not-run**. The two named FHGM abstentions are:
 
-- The **contract** pin is `226f923c`. Those are the `fht.json` bytes this build
-  compiles, and CI checks the contract file out at that commit and digests it
-  (`node scripts/ci/draft-pins.mjs --check`).
-- The **suite** pin is `24d3b033ab951ef79ee9f6d17419d8ba700f1b0a`, one revision past
-  the contract pin and one behind that repository's `main`. The suite moved after the
-  contract did: at `226f923c` it holds **65 vectors** and labels its three contract
-  rules **`T1`, `T2`, `T3`** - the provisional ids `FHT-Specification#36`/#38 retired in
-  favour of `C1`/`C2`/`C3`. At `24d3b033` it holds **66 vectors** (the extra is
-  `fht-fasta-parent-mixed-verdicts`) under the current ids. CI checks the suite out
-  there and confirms its manifest digest (`--check-suite`).
-- The split is digest-safe and moves no contract byte: `fht.json` is identical at both
-  revisions (sha256 `59ad9641adcb0e5591045c2d894c066d1adc9984cca84c5ff6502f8dad88487e`,
-  29430 bytes, verified over HTTPS at each commit and from an independent archive).
-- `scripts/capability/draft-vectors.mjs` refuses to run a suite that is not the pinned
-  one, and refuses one that still carries a retired id, rather than reporting against
-  one revision and quoting the labels of another. Pointed at the `226f923c` suite it
-  exits 2 with that explanation, and reports nothing as passed; pointed at the pinned
-  suite it reports the 66 above.
+- `feature-inventory-complete-empty`: K4 is not checked without a usable feature layer.
+- `feature-target-bare-parent`: `layers.gff3: reject` belongs to gff3-validator.
 
-Both readings score every vector they accept - 65 of 65 at the contract revision, 66 of
-66 at the suite revision and at that repository's current head - and the rule
-*semantics* are the same across the rename. Only the labels differ, and whichever id
-set is quoted describes the suite revision, never the contract revision.
+FHT C1 now checks all five supplied integer BUSCO counts using exact integer
+summation, including integral floating point inputs. This reader rejects counts
+outside `Number.isSafeInteger` (absolute value above 2^53−1): YAML/JSON Number
+parsing cannot preserve their source precision. This is a consumer limitation,
+not a new owning-contract range constraint. Schema validation owns partial,
+boolean, fractional and out-of-range counts. C2 URL closure and C3 exact parent-file
+identity retain their existing boundaries. The four former FHT promotion candidates
+carry upstream D3 `accepted-file-identity-only` reviews; those establish no biological
+derivation. FHGM B1/K1–K6 checks retain their existing implementation and K4 abstention
+boundary; this refresh adds no GFF3 syntax, ontology or biology validator.
 
-Each of those rows is a *draft* result: it says the lane reads the pinned bytes and
-reports what the pinned contract and the drafted rules say. It is not a
-released-contract result, it is not added to the 228 above, and it is not support
-for either type. The runner counts every vector by each rule id it cites, so the
-coverage is measured rather than asserted: on the FHT suite `C1` 22 pass, `C2` 3 pass,
-`C3` 6 pass (checked-pass, checked-fail and unchecked all reached), `V1` 3 and `V5` 2,
-alongside the `R1`-`R15` header rules; on the FHGM suite `B1` 2, `K1` 8 pass and 1 not
-run, `K2` 8 pass and 1 not run, `K3` 4, `K4` 0 pass and 5 not run, `K5` 4, `K6` 10, with
-the predecessor verdicts exercised against the prior snapshots the suite names.
+The user requested CI repair after freshness reported three moved artifacts: FHT
+contract, FHT suite and FHGM suite. Contents API base64 bytes were checked against
+Git blobs, downloaded lengths and SHA-256. The FHT contract changed from 34,396 to
+35,293 bytes; FHT suite from 82 to 93 vectors; FHGM suite from 62 to 92. The unchanged
+FHGM overlay now records its own last-touch commit instead of the common historical
+snapshot. Previous measurements remain in provenance history. Historical November
+18/19 scores of FHT82/FHGM62 describe the superseded pins, not this build.
 
-`node scripts/ci/draft-pins.mjs --check <FHT checkout> <FHGM checkout>` is what
-proves the contract bytes being read are the bytes the pin names, and
-`node scripts/ci/draft-pins.mjs --check-suite <FHT checkout> <FHGM checkout>` does the
-same job for the suite manifest - digest, vector count and rule ids, at the suite
-revision. The CI job runs both, each against a checkout of the revision it names, and
-`--check` was verified locally to report `DRIFT` on a
-stale checkout and `MATCH` on the pinned one.
+Every requested suite requires a complete pin. Missing, partial or mismatching
+provenance refuses scoring; absent suite paths fail. The checked-in default-gate
+golden, released schemas and shared 291 payloads are unchanged. Runtime performs no
+upstream fetch, and freshness errors/404 controls remain failures rather than passes.
 
 ## Accounting the suite
 
@@ -222,7 +221,8 @@ primary job fails the test suite locally before CI ever runs it.
 ## Cross-checks beyond the vectors
 
 The suite is a pass/fail contract, not a differential, so three extra comparisons
-run against the released Python toolkit (`fair-bioheaders` 0.11.0 from PyPI):
+run against the released Python toolkit (`fair-bioheaders` 0.12.0 from PyPI, the
+version CI's `reference` job installs; last run 2026-11-18):
 
 ```text
 npm run capability:toolkit
@@ -234,7 +234,7 @@ npm run capability:digest
   R1/R3/R4 tamper vectors recomputed: 21; stated==computed: 0
 
 npm run capability:yaml -- --sweep
-  80709 scalars compared against fair-bioheaders 0.11.0, 0 disagreements
+  80709 scalars compared against fair-bioheaders 0.12.0, 0 disagreements
 ```
 
 The first compares this library's verdict with the toolkit's on every uncompressed
@@ -261,3 +261,13 @@ found and fixed (see [`CAPABILITY.md`](CAPABILITY.md)).
   calls it, and the draft-lane counts above are never merged into this one.
 - It is not a release. Nothing here is published, tagged or merged by this work, and
   `version` in `package.json` is `0.0.0` to say so.
+
+## Missing suite provenance (#8)
+
+The maintainer reaffirmed option 1 on 2026-11-16: every requested draft suite must
+state a complete pin before any suite is scored. A missing or partial pin exits 2
+with `NOTHING SCORED`, no per-type counts and no total. The separate suite-check
+CLI also fails on an absent pin, including when invoked through a symlink. A run
+with no existing requested suite path exits 3 instead of reporting success.
+Historical `UNPINNED` measurements above describe earlier behavior, not the current
+posture. The released 291-vector ledger is unchanged; development pins were deliberately refreshed on 2026-11-20 as recorded above.

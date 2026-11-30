@@ -16,6 +16,13 @@
  * rejection while an unsupplied one does not, and do the FHGM model rules report
  * beside the FHGFF3 result instead of inside it.
  *
+ * Before it scores anything it verifies the **suite** pin (`drafts/provenance.json`'s
+ * `suiteCommit` / `suiteManifest` / `suiteManifestSha256`, checked by
+ * `scripts/ci/suite-pin.mjs`). A suite whose manifest does not digest to the recorded
+ * value is refused, not scored: an evidence table naming a revision nobody checked is
+ * how a draft claim goes quietly stale. A requested draft without a complete suite
+ * pin is refused before any suite is scored (issue #8, reaffirmed 2026-11-16).
+ *
  *     node scripts/capability/draft-vectors.mjs \
  *       --fht  /path/to/FHT-Specification \
  *       --fhgm /path/to/FHGM-Specification
@@ -23,14 +30,22 @@
  * Exit status:
  *   0  every runnable draft vector agreed with this build's lane;
  *   1  at least one agreed to disagree - the lane is wrong somewhere;
- *   2  a given argument is unusable;
+ *   2  a given argument is unusable, this build's own `drafts/` copies disagree with
+ *      `drafts/provenance.json`, or a supplied suite is not the suite this build pins
+ *      (its manifest digest differs from `suiteManifestSha256`);
  *   3  no suite given, or a given path holds no suite. Nothing is reported as
  *      passed, because nothing ran.
  *
- * A vector whose rejection depends on a rule this build declares
- * not-supported-yet (FHGM K4, which needs the GFF3 feature layer) is reported
- * not-run with that reason, never as a pass and never as a failure of a check
- * this library does not run.
+ * A vector whose verdict depends on FHGM K4 is scored when this build can reach
+ * a K4 verdict for it - the lane resolves the `featureId` against the file's own
+ * feature rows by default. It stays not-run, with the state that produced the
+ * gap as the reason, when K4 comes back `not-checked` or `unchecked`: a layer
+ * that was absent or untrustworthy is never scored as a pass and never scored as
+ * a rejection either. The same discipline covers `layers.gff3`, the feature-layer
+ * verdict this library does not compute at all: a vector expecting that layer to
+ * `reject` is left not-run rather than passed by a build that cannot see the
+ * reason, and one expecting `accept` is scored only on the layers this build
+ * actually judges - see docs/CONFORMANCE.md for what that does and does not prove.
  */
 
 import { existsSync, readFileSync } from 'node:fs';
@@ -38,16 +53,20 @@ import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 
 import { computeChecksum, digest } from '../../src/checksum.js';
 import { HeaderError } from '../../src/errors.js';
-import { draftEntry, vectorRules, verifySuiteManifest } from '../../src/drafts.js';
+import { draftEntry, draftSuitePin, verifyDraftBytes } from '../../src/drafts.js';
+import { verifySuitePin } from '../ci/suite-pin.mjs';
 import { decompress, inspectBytes } from '../../src/reader.js';
 import { selectSchema } from '../../src/selection.js';
 import { validateRecord } from '../../src/validate.js';
 import { VERDICTS } from '../../src/parent-links.js';
 
-/** Rules whose verdicts this build declares not-supported-yet, per type. */
+/** The shared suite's vector count, read from the vendored copy's provenance rather than restated. */
+const SHARED_VECTORS = JSON.parse(readFileSync(new URL('../../conformance/provenance.json', import.meta.url), 'utf8')).vectors;
+
+/** Rules whose verdicts this build can still be unable to reach, per type. */
 const NOT_RUN_RULES = {
   FHGM: {
-    K4: 'K4 resolves a featureId against the GFF3 feature layer, which this library does not read; a rejection that depends on K4 cannot be scored here',
+    K4: 'K4 resolves a featureId against the GFF3 feature layer; the layer this reading reached was absent or untrustworthy, so no expectation that depends on K4 is scored',
   },
 };
 
@@ -291,8 +310,19 @@ function runFhgmVector(vector, layout) {
   const { base: from, guard } = layout;
   const cited = [vector.rule ?? null, ...(vector.rules ?? [])].filter((rule) => typeof rule === 'string');
   const dependsOnK4 = cited.includes('K4') || (vector.layers?.model === 'reject' && typeof vector.reason === 'string' && vector.reason.includes('gene row'));
-  if (dependsOnK4) {
-    return { id: vector.id, outcome: 'not-run', problems: [], note: `not-supported-yet: ${NOT_RUN_RULES.FHGM.K4}` };
+
+  // `layers.gff3` is the feature-layer verdict, and this library does not evaluate it:
+  // reading a header is where its boundary stops and `gff3-validator` begins. The
+  // asymmetry is deliberate. An expectation of `accept` cannot be falsified here, so a
+  // pass on such a vector says nothing about that layer (recorded in docs/CONFORMANCE.md
+  // rather than silently credited); an expectation of `reject` would be *granted* by a
+  // build that cannot see the reason for it, which is a false pass. Only the second can
+  // be scored wrongly by accident, so that is the one this lane refuses to score - and it
+  // refuses before the file is even opened, because the gap is in the expectation, not in
+  // the bytes.
+  const gff3Layer = (vector.layers ?? {}).gff3;
+  if (gff3Layer !== undefined && gff3Layer !== 'accept') {
+    return { id: vector.id, outcome: 'not-run', problems: [], note: `layers.gff3 = ${JSON.stringify(gff3Layer)}: the GFF3 feature layer is validated by gff3-validator, not by this library, so no expectation that depends on it is scored` };
   }
   const path = resolveWithin(from, guard, vector.file);
   if (path === null || !existsSync(path)) return { id: vector.id, outcome: 'not-run', problems: [], note: `unreadable path ${vector.file}` };
@@ -314,6 +344,13 @@ function runFhgmVector(vector, layout) {
   // schema one.
   const contract = validateRecord(base.metadata, selectSchema(base.metadata));
   if (fhgm === undefined) return { id: vector.id, outcome: 'fail', problems: ['the FHGM lane did not report on an FHGFF3 file'], note: 'missing result' };
+  // The honesty gate: a vector whose expectation needs K4 is only scored when K4
+  // reached a verdict against rows this reading actually got. `not-checked` and
+  // `unchecked` mean the feature layer was absent or untrustworthy, and an
+  // unscoreable expectation stays not-run with that state as the reason.
+  if (dependsOnK4 && fhgm.rules.K4 !== 'pass' && fhgm.rules.K4 !== 'reject') {
+    return { id: vector.id, outcome: 'not-run', problems: [], note: `K4 ${fhgm.rules.K4}: ${NOT_RUN_RULES.FHGM.K4}` };
+  }
 
   const problems = [];
   const layers = vector.layers ?? {};
@@ -348,37 +385,47 @@ function runFhgmVector(vector, layout) {
 /**
  * Run one draft suite and print its table.
  *
+ * The suite pin is verified first, and a mismatch refuses the run rather than scoring
+ * it: the numbers in the evidence table are a claim about `suiteCommit`, so they have to
+ * be checked against the bytes being read before anything is counted.
+ *
  * @param {'FHT'|'FHGM'} type
  * @param {string} repoPath a checkout of the owning development repository
- * @returns {{pass: number, fail: number, notRun: number}}
+ * @returns {{pass: number, fail: number, notRun: number, refused: boolean}}
  */
 let VERBOSE = false;
+
+/** @type {string[]} */
+const refusals = [];
 
 function runSuite(type, repoPath) {
   const entry = draftEntry(type);
   const layout = layoutFor(type, repoPath);
-  // Fail closed on the suite identity before a single vector is read. The contract and
-  // the suite are pinned at different revisions on purpose, and a checkout of the wrong
-  // one is not a smaller sample - for FHT it is a suite whose rule ids this repository
-  // no longer uses, so every line of its evidence would be mislabelled.
-  const suite = verifySuiteManifest(repoPath, type);
-  if (suite.problems.length > 0) {
-    console.error(`\n=== ${type}: the suite in ${repoPath} is not the suite this build pins ===`);
-    for (const problem of suite.problems) console.error(`  ${problem}`);
-    console.error(
-      'the contract pin and the suite pin are separate revisions: check the contract out at the\n'
-      + `commit named as ${type.toLowerCase()}-commit (${entry.commit}) and the suite at\n`
-      + `${type.toLowerCase()}-suite-commit (${entry.suiteCommit}), then re-run. Nothing is reported as passed.`,
-    );
-    process.exit(2);
+  const pin = verifySuitePin(type, repoPath);
+  console.log(`\n=== ${type} draft suite ===`);
+  console.log(`contract pinned: ${entry.repository} ${entry.commit.slice(0, 12)}, sha256 ${entry.sha256.slice(0, 12)}… (the bytes this build compiles)`);
+  if (pin.state !== 'verified') {
+    console.log(`suite:         REFUSED - ${pin.message}`);
+    refusals.push(pin.message);
+    return { pass: 0, fail: 0, notRun: 0, refused: true };
+  } else {
+    console.log(`suite:         ${pin.message.replace(/^[A-Z]+: /, '')}`);
+    // The guard and the reader must be looking at the same file. `layoutFor()` is where
+    // this runner's paths come from; the registry says where the pin's path comes from.
+    // If those two ever disagree, the verified manifest is not the one being scored.
+    if (resolve(pin.path) !== resolve(layout.manifest)) {
+      const message = `${type}: the manifest this build verifies (${pin.path}) is not the one this runner reads (${layout.manifest}); one of the two is wrong and neither claim can be reported`;
+      console.log(`suite:         REFUSED - ${message}`);
+      refusals.push(message);
+      return { pass: 0, fail: 0, notRun: 0, refused: true };
+    }
   }
-  console.log(`\n=== ${type} draft suite, contract ${entry.repository} ${entry.commit.slice(0, 12)} (sha256 ${entry.sha256.slice(0, 12)}...), suite ${entry.suiteCommit.slice(0, 12)} (manifest sha256 ${entry.suiteManifestSha256.slice(0, 12)}...) ===`);
   if (!existsSync(layout.manifest)) {
     console.log(`${type}: no manifest.json at ${layout.manifest} - not run, nothing claimed`);
-    return { pass: 0, fail: 0, notRun: 0 };
+    return { pass: 0, fail: 0, notRun: 0, refused: false };
   }
   const manifest = JSON.parse(readFileSync(layout.manifest, 'utf8'));
-  console.log(`manifest vectors: ${manifest.vectors.length} (a draft suite, separate from the shared 291); rule ids in use: ${suite.rules.join(', ')}`);
+  console.log(`manifest vectors: ${manifest.vectors.length} (a draft suite, separate from the shared ${SHARED_VECTORS})`);
   let pass = 0;
   let fail = 0;
   let notRun = 0;
@@ -386,32 +433,30 @@ function runSuite(type, repoPath) {
   const failures = [];
   /** @type {string[]} */
   const skipped = [];
-  /** @type {Map<string, {pass: number, fail: number, notRun: number}>} */
-  const byRule = new Map();
   for (const vector of manifest.vectors) {
     const result = type === 'FHT' ? runFhtVector(vector, layout) : runFhgmVector(vector, layout);
     if (VERBOSE) console.log(`  ${result.outcome.padEnd(7)} ${vector.id.padEnd(44)} ${result.note}`);
-    const tally = { pass: 0, fail: 0, notRun: 0 };
-    for (const rule of vectorRules(vector)) {
-      const seen = byRule.get(rule) ?? { pass: 0, fail: 0, notRun: 0 };
-      seen[result.outcome === 'not-run' ? 'notRun' : result.outcome] += 1;
-      byRule.set(rule, seen);
-      tally[result.outcome === 'not-run' ? 'notRun' : result.outcome] += 1;
-    }
     if (result.outcome === 'pass') pass += 1;
     else if (result.outcome === 'not-run') {
       notRun += 1;
-      skipped.push(`  not-run ${vector.id} [${type}] (${vectorRules(vector).join(',') || 'no rule id'}): ${result.note}`);
+      skipped.push(`  not-run ${vector.id} [${type}]: ${result.note}`);
     } else {
       fail += 1;
       failures.push(`  ${vector.id} [${type}] ${vector.expected} (${result.note})\n    ${result.problems.join('\n    ')}`);
     }
   }
-  console.log(`${type}: ${pass} pass, ${fail} fail, ${notRun} not-run`);
-  console.log(`per rule (a vector may cite more than one):`);
-  for (const rule of [...byRule.keys()].sort()) {
-    const seen = byRule.get(rule);
-    console.log(`  ${rule.padEnd(4)} ${seen.pass} pass, ${seen.fail} fail, ${seen.notRun} not-run`);
+  const revision = ` (suite ${entry.suiteCommit.slice(0, 12)})`;
+  console.log(`${type}: ${pass} pass, ${fail} fail, ${notRun} not-run${revision}`);
+  // A draft suite can carry vectors whose *expectation* is not yet reviewed even though
+  // the file and its digest are real: FHT-Specification marks its promoted pilot cases
+  // `promotion: candidate-unreviewed` in the manifest. Printing the tally keeps a clean
+  // sweep from reading as fully reviewed facts, and reads the field rather than a
+  // hardcoded id list so the line stays true when the suite moves again.
+  const unreviewed = manifest.vectors.filter((vector) => vector.promotion !== undefined && vector.promotion !== null);
+  if (unreviewed.length > 0) {
+    console.log(`of the ${manifest.vectors.length}, ${unreviewed.length} carry an upstream promotion marker, i.e. the owning repository has not finished reviewing the expectation itself:`);
+    for (const vector of unreviewed) console.log(`  ${vector.id}: promotion=${typeof vector.promotion === 'string' ? vector.promotion : JSON.stringify(vector.promotion)}`);
+    console.log('a pass on those vectors says this build agrees with the recorded expectation; it is not evidence that the expectation was reviewed');
   }
   if (skipped.length > 0) {
     console.log('not run, with the reason:');
@@ -421,7 +466,7 @@ function runSuite(type, repoPath) {
     console.log('failures:');
     for (const line of failures) console.log(line);
   }
-  return { pass, fail, notRun };
+  return { pass, fail, notRun, refused: false };
 }
 
 const args = parseArgs(process.argv.slice(2));
@@ -439,6 +484,45 @@ console.log(`node ${process.version}`);
 console.log('draft-lane evidence only. The shared acceptance run is `npm run conformance`;');
 console.log('nothing below is a released-contract result, and no FHT or FHGM support is claimed.');
 
+// The build's own bytes are checked first, once, before any vector is read.
+//
+// This is not redundant with `src/drafts.js` refusing a draft whose bytes disagree with
+// `drafts/provenance.json`: that refusal happens *inside* a reading, so the runner catches
+// it per vector and reports an invalid file. Demonstrated on 2026-11-16 by flipping one
+// byte of `drafts/fhgm-model-draft.json`: the run exited 1, which is red, but it printed
+// `FHGM: 4 pass, 39 fail` - four agreements with a contract this build no longer holds,
+// scored anyway. A count in which some rows are right for the wrong reason is worse than
+// no count, because it looks like evidence, so nothing is scored against bytes the
+// registry does not recognise.
+const localProblems = verifyDraftBytes();
+if (localProblems.length > 0) {
+  console.error('\nNOTHING SCORED: this build\'s own drafts/ copies do not match drafts/provenance.json.');
+  for (const problem of localProblems) {
+    console.error(`  ${problem.type} ${problem.part} (drafts/${problem.file}): ${problem.actual === null ? 'the pinned file is missing' : `sha256 ${problem.actual}, recorded ${problem.expected}`}`);
+  }
+  console.error('the draft bytes this lane would read are not the draft bytes this build names, so every');
+  console.error('verdict below would be about something else. Re-pin deliberately (CONTRIBUTING.md,');
+  console.error('"Changing the draft lane"); `npm run check:drafts` answers the same question on its own.');
+  process.exit(2);
+}
+console.log('local check: every drafts/ copy matches the digest this build states (nothing is scored against other bytes)');
+
+// Check every requested registry row before running even a different pinned suite.
+// A future draft cannot turn missing provenance into labelled but scored evidence.
+const requested = [['FHT', args.fht], ['FHGM', args.fhgm]].filter(([, path]) => path !== null);
+const missingPins = requested.map(([type]) => draftSuitePin(type)).filter((pin) => !pin.stated || pin.partial);
+if (missingPins.length > 0) {
+  console.error('\nNOTHING SCORED: every requested draft suite requires a complete suite pin.');
+  for (const pin of missingPins) console.error(`  ${pin.type}: ${pin.partial ? 'incomplete' : 'no'} suite pin in drafts/provenance.json`);
+  console.error('Record the suite revision, manifest and digest deliberately before scoring; no pin is invented here.');
+  process.exit(2);
+}
+
+if (requested.every(([, path]) => !existsSync(path))) {
+  console.error('NOTHING SCORED: none of the requested suite paths exists.');
+  process.exit(3);
+}
+
 let totals = { pass: 0, fail: 0, notRun: 0 };
 for (const [type, path] of [['FHT', args.fht], ['FHGM', args.fhgm]]) {
   if (path === null) continue;
@@ -450,5 +534,13 @@ for (const [type, path] of [['FHT', args.fht], ['FHGM', args.fhgm]]) {
   totals = { pass: totals.pass + result.pass, fail: totals.fail + result.fail, notRun: totals.notRun + result.notRun };
 }
 
-console.log(`\nTOTAL draft-lane evidence: ${totals.pass} pass, ${totals.fail} fail, ${totals.notRun} not-run (labelled draft; never counted with the shared 291)`);
-process.exitCode = totals.fail > 0 ? 1 : 0;
+console.log(`\nTOTAL draft-lane evidence: ${totals.pass} pass, ${totals.fail} fail, ${totals.notRun} not-run (labelled draft; never counted with the shared ${SHARED_VECTORS})`);
+if (refusals.length > 0) {
+  console.error(`\n${refusals.length} suite(s) refused, nothing scored against them:`);
+  for (const line of refusals) console.error(`  ${line}`);
+  console.error('a refused suite means the checkout is not the revision this build pins. Verify it with');
+  console.error('`node scripts/ci/suite-pin.mjs --check <checkout>`; re-pin deliberately, never here.');
+  process.exitCode = 2;
+} else {
+  process.exitCode = totals.fail > 0 ? 1 : 0;
+}
