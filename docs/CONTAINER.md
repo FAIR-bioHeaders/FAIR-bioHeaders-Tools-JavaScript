@@ -114,3 +114,7 @@ Support is claimed only for architectures actually executed: **linux/arm64** (lo
 - No Rust-derived runtime or cross-language wrapper behavior.
 - No change to FH semantics, frozen contracts, package versions, or supported pins.
 - No other-architecture runtime evidence beyond what is explicitly executed and recorded.
+
+### Installed dependency path guard
+
+`container/check-installed-lock.mjs` enumerates installed package paths recursively, including nested `node_modules` and every scoped child, and compares the complete production path/version set with `package-lock.json`. Only the separately packed application at `node_modules/fair-bioheaders` is exempt from the dependency lock; dependencies beneath it are still checked. Symlinked package trees are refused. `test/container-installed-lock.test.mjs` covers exact nested/scoped installations, missing/extra/version-mismatched paths, application-local extras, and an injected AJV-local `fast-uri` that Node actually resolves ahead of the locked top-level package. These controls supplement the unchanged four required installed smoke checks.

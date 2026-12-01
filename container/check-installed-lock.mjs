@@ -1,66 +1,67 @@
-/**
- * Verify the installed production dependency tree matches the reviewed
- * package-lock.json production set. Fails on missing, extra, or version-mismatched
- * production dependencies.
- */
-
-import { readFileSync, existsSync } from 'node:fs';
+/** Verify every installed production package path against the reviewed lock. */
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 
 const root = resolve(process.argv[2] ?? '.');
-const lockPath = join(root, 'package-lock.json');
-const lock = JSON.parse(readFileSync(lockPath, 'utf8'));
-const packages = lock.packages ?? {};
-
-const expected = new Map();
-for (const [key, value] of Object.entries(packages)) {
-  if (!key.startsWith('node_modules/')) continue;
-  if (value.dev) continue;
-  // Skip nested node_modules duplicates only by exact key; keep full key identity.
-  expected.set(key, value.version);
+const lock = JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8'));
+if (!lock.packages || typeof lock.packages !== 'object') {
+  throw new Error('package-lock.json must contain its complete packages path map');
 }
-
+const expected = new Map(Object.entries(lock.packages)
+  .filter(([key, value]) => key.startsWith('node_modules/') && !value.dev)
+  .map(([key, value]) => [key, value.version]));
+const installed = new Map();
 const problems = [];
-for (const [key, version] of expected.entries()) {
-  const pkgJsonPath = join(root, key, 'package.json');
-  if (!existsSync(pkgJsonPath)) {
-    problems.push(`missing installed package: ${key}@${version}`);
-    continue;
+
+function visitPackage(key, entry) {
+  // npm ci installs real directories. Refuse links rather than following a
+  // different tree, escaping the installation root, or encountering cycles.
+  if (!entry.isDirectory()) {
+    problems.push(`not an installed package directory: ${key}`);
+    return;
   }
-  const installed = JSON.parse(readFileSync(pkgJsonPath, 'utf8'));
-  if (installed.version !== version) {
-    problems.push(`version mismatch for ${key}: expected ${version}, got ${installed.version}`);
+  const manifest = join(root, key, 'package.json');
+  if (!existsSync(manifest)) {
+    problems.push(`missing installed package manifest: ${key}`);
+  } else {
+    installed.set(key, JSON.parse(readFileSync(manifest, 'utf8')).version);
   }
+  visitModules(`${key}/node_modules`);
 }
 
-// Detect unexpected production packages installed at top-level node_modules.
-const allowedTop = new Set([...expected.keys()].map((k) => k.split('/').slice(0, 2).join('/')));
-const topModules = join(root, 'node_modules');
-if (existsSync(topModules)) {
-  for (const name of JSON.parse(JSON.stringify(await import('node:fs/promises').then(m => m.readdir(topModules))))) {
-    if (name.startsWith('.')) continue;
-    if (name === 'fair-bioheaders') continue;
-    const full = `node_modules/${name}`;
-    if (!allowedTop.has(full) && !expected.has(full)) {
-      // Could be a scoped package; check scoped children.
-      const scopedPath = join(topModules, name);
-      if (name.startsWith('@')) {
-        const { readdir } = await import('node:fs/promises');
-        for (const child of await readdir(scopedPath)) {
-          const scoped = `node_modules/${name}/${child}`;
-          if (!expected.has(scoped)) problems.push(`unexpected installed production package: ${scoped}`);
-        }
-      } else {
-        problems.push(`unexpected installed production package: ${full}`);
+function visitModules(key) {
+  const dir = join(root, key);
+  if (!existsSync(dir)) return;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name === '.bin' || entry.name === '.package-lock.json') continue;
+    const child = `${key}/${entry.name}`;
+    if (entry.name.startsWith('@') && entry.isDirectory()) {
+      for (const scoped of readdirSync(join(root, child), { withFileTypes: true })) {
+        visitPackage(`${child}/${scoped.name}`, scoped);
       }
+    } else {
+      visitPackage(child, entry);
     }
   }
 }
+visitModules('node_modules');
 
-if (problems.length > 0) {
+for (const [key, version] of expected) {
+  if (!installed.has(key)) problems.push(`missing installed package: ${key}@${version}`);
+  else if (installed.get(key) !== version) {
+    problems.push(`version mismatch for ${key}: expected ${version}, got ${installed.get(key)}`);
+  }
+}
+for (const key of installed.keys()) {
+  // The application tarball is extracted separately, not resolved as a lock
+  // dependency. Only this exact root path is exempt; still scan beneath it.
+  if (key !== 'node_modules/fair-bioheaders' && !expected.has(key)) {
+    problems.push(`unexpected installed production package: ${key}`);
+  }
+}
+if (problems.length) {
   console.error('INSTALLED LOCK CHECK FAILED:');
-  for (const p of problems) console.error(`- ${p}`);
+  for (const problem of problems) console.error(`- ${problem}`);
   process.exit(1);
 }
-
 console.log(`INSTALLED LOCK CHECK OK: ${expected.size} production packages match package-lock.json`);
