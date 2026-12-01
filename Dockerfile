@@ -20,7 +20,9 @@ WORKDIR /src
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 COPY . .
-RUN mkdir -p /out && npm pack --ignore-scripts --pack-destination /out
+RUN npm pkg set bundleDependencies=true --json \
+    && mkdir -p /out \
+    && npm pack --ignore-scripts --pack-destination /out
 
 FROM base AS install
 WORKDIR /opt/fair-bioheaders
