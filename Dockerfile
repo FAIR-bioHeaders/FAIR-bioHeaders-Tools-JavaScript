@@ -56,7 +56,9 @@ RUN apk add --no-cache libstdc++ libgcc \
     && addgroup -S fbh \
     && adduser -S -G fbh -u 1000 fbh
 COPY --from=base /usr/local/bin/node /usr/local/bin/node
-COPY --from=install --chown=fbh:fbh /opt/fair-bioheaders /opt/fair-bioheaders
+COPY --from=test --chown=fbh:fbh /opt/fair-bioheaders/node_modules /opt/fair-bioheaders/node_modules
+COPY --from=test --chown=fbh:fbh /opt/fair-bioheaders/package.json /opt/fair-bioheaders/package-lock.json /opt/fair-bioheaders/
+RUN chown fbh:fbh /opt/fair-bioheaders
 
 ENV NODE_ENV=production
 USER fbh
