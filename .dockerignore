@@ -1,0 +1,15 @@
+.git
+.github
+node_modules
+npm-debug.log*
+.DS_Store
+coverage
+test-report.json
+conformance-table.txt
+draft-lane-evidence.txt
+*.tgz
+worktrees
+tests
+references
+skills
+reader-policy

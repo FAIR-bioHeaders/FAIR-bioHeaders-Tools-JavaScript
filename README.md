@@ -73,6 +73,15 @@ npm install github:FAIR-bioHeaders/FAIR-bioHeaders-Tools-JavaScript
 Requires Node.js 20 or later (`node:crypto`'s `sha512-256`, `node:test` for the
 test suite). Development is on Node.js 24 (`.nvmrc`).
 
+## Container candidate
+
+A local minimal Node.js Alpine runtime image candidate is documented in
+[`docs/CONTAINER.md`](docs/CONTAINER.md). It is a build/test/documentation
+candidate only: no image push, registry publication, npm release, or deployment
+is authorized by that document. The runtime contains the installed JavaScript
+package and required schema/resource/license files; it does not include Rust,
+Cargo, Python, npm/corepack, or build caches.
+
 ## Supported contracts
 
 | Type | File | Contract | `schemaVersion` | Supported here |
