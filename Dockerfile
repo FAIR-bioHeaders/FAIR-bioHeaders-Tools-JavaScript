@@ -18,25 +18,24 @@ WORKDIR /src
 # Copy dependency metadata first for a stable install layer, then the full
 # source needed by npm pack (package.json "files" controls tarball contents).
 COPY package.json package-lock.json ./
-RUN npm ci --ignore-scripts --no-audit --no-fund
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 COPY . .
 RUN mkdir -p /out && npm pack --ignore-scripts --pack-destination /out
 
 FROM base AS install
 WORKDIR /opt/fair-bioheaders
 COPY --from=build /out/fair-bioheaders-*.tgz /tmp/fair-bioheaders.tgz
-# Install the actual package with production dependencies only. The installed
-# package is then copied into the runtime image without npm/build tooling.
-RUN npm init -y >/dev/null \
-    && npm install --omit=dev --ignore-scripts --no-audit --no-fund /tmp/fair-bioheaders.tgz \
-    && npm cache clean --force \
+COPY --from=build /src/node_modules /opt/fair-bioheaders/node_modules
+# Unpack the package tarball beside the production dependencies installed from
+# the lockfile. No new dependency resolution occurs during the image build.
+RUN mkdir -p /opt/fair-bioheaders/node_modules/fair-bioheaders \
+    && tar -xzf /tmp/fair-bioheaders.tgz --strip-components=1 -C /opt/fair-bioheaders/node_modules/fair-bioheaders \
     && rm -f /tmp/fair-bioheaders.tgz
 
 FROM install AS test
-# Exercise the installed package outside the source checkout. The smoke tests
-# resolve `fair-bioheaders` from /opt/fair-bioheaders/node_modules.
-COPY container/smoke.mjs container/run-smoke.mjs /opt/fair-bioheaders/
-RUN node /opt/fair-bioheaders/run-smoke.mjs /opt/fair-bioheaders/smoke.mjs
+# Keep smoke scripts outside the runtime's copied node_modules directory.
+COPY container/smoke.mjs container/run-smoke.mjs /opt/fair-bioheaders/container-smoke/
+RUN node /opt/fair-bioheaders/container-smoke/run-smoke.mjs /opt/fair-bioheaders/container-smoke/smoke.mjs
 
 FROM ${RUNTIME_IMAGE} AS runtime
 ARG VERSION=0.0.0
@@ -57,8 +56,6 @@ RUN apk add --no-cache libstdc++ libgcc \
     && adduser -S -G fbh -u 1000 fbh
 COPY --from=base /usr/local/bin/node /usr/local/bin/node
 COPY --from=test --chown=fbh:fbh /opt/fair-bioheaders/node_modules /opt/fair-bioheaders/node_modules
-COPY --from=test --chown=fbh:fbh /opt/fair-bioheaders/package.json /opt/fair-bioheaders/package-lock.json /opt/fair-bioheaders/
-RUN chown fbh:fbh /opt/fair-bioheaders
 
 ENV NODE_ENV=production
 USER fbh

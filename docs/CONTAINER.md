@@ -32,10 +32,10 @@ docker build -t fbh-js-issue32:runtime .
 
 The build has separate stages:
 
-1. `build` - installs lockfile dependencies and runs `npm pack --ignore-scripts`.
-2. `install` - installs the package tarball with `npm install --omit=dev --ignore-scripts --no-audit --no-fund`.
-3. `test` - copies `container/smoke.mjs` and `container/run-smoke.mjs` into the install directory and runs them against the installed package outside the source checkout.
-4. `runtime` - copies only the Node binary and installed package into a clean Alpine runtime with `libstdc++`/`libgcc`.
+1. `build` - installs production dependencies with `npm ci` from the lockfile and runs `npm pack --ignore-scripts`.
+2. `install` - unpacks the package tarball beside the production dependencies from the lockfile; it performs no additional dependency resolution.
+3. `test` - runs the smoke tests against that installed package outside the source checkout.
+4. `runtime` - depends on `test` and copies only its tested `node_modules` (excluding the smoke scripts) and the Node binary into a clean Alpine runtime with `libstdc++`/`libgcc`.
 
 Build fails if the smoke-test guard fails.
 
@@ -48,7 +48,7 @@ They cover:
 - **Bytes/checksum**: `inspectBytes` accepts a self-consistent FHR fixture and reports matching checksum/release; `stripBytes` preserves exact payload bytes.
 - **Structured errors**: tampered bytes return `valid === false`, an `errors` array with a checksum mismatch, and checksum fields, without throwing.
 - **Bundle provenance/resources**: installed package includes `LICENSE`, `package.json`, `schemas/provenance.json`, `drafts/provenance.json`, `conformance/provenance.json`; provenance objects include expected current release/types and manifest fields.
-- **Missing/zero/skipped required-test guards**: `container/run-smoke.mjs` fails if the `node --test` summary is missing, has zero tests, zero passes, or any fail/skip/cancelled/todo.
+- **Required-test guards**: `container/run-smoke.mjs` requires exactly four tests and four passes, and fails if the `node --test` summary is missing or any test fails, is skipped, cancelled, or todo.
 
 To run the smoke tests against the built runtime image:
 
