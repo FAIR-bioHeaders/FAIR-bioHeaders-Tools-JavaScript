@@ -98,9 +98,14 @@ Measured on 2026-12-01 from a local Docker build on an `arm64` host. These are l
 
 Layer details were recorded with `docker history --no-trunc fbh-js-issue32:runtime`.
 
+## CI execution evidence
+
+- `.github/workflows/ci.yml` includes `Container candidate - Docker build and installed-package smoke (linux/amd64)`.
+- Green on PR head `2f6a466`: build test/runtime, lock check, installed-package smoke outside source checkout, runtime contents/image evidence recorded as workflow artifacts.
+
 ## Architecture support
 
-Support is claimed only for the architecture actually executed in this candidate: **linux/arm64**. No amd64 execution evidence is recorded here. Cross-build success alone would not be sufficient.
+Support is claimed only for architectures actually executed: **linux/arm64** (local build/run, 2026-12-01) and **linux/amd64** (GitHub Actions container job, green on `2f6a466`). No other architecture execution evidence is recorded here. Cross-build success alone would not be sufficient.
 
 ## Not claimed
 
@@ -108,4 +113,4 @@ Support is claimed only for the architecture actually executed in this candidate
 - No CLI (package does not provide one).
 - No Rust-derived runtime or cross-language wrapper behavior.
 - No change to FH semantics, frozen contracts, package versions, or supported pins.
-- No amd64/other-architecture runtime evidence beyond what is explicitly executed and recorded.
+- No other-architecture runtime evidence beyond what is explicitly executed and recorded.
