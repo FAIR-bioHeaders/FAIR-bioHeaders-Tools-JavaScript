@@ -46,8 +46,13 @@ const problems = [];
 for (const [key, value] of Object.entries(summary)) {
   if (!Number.isFinite(value)) problems.push(`missing summary field: ${key}`);
 }
-if (summary.tests === 0) problems.push('zero tests ran');
-if (summary.pass === 0) problems.push('zero passing tests');
+const expectedSmokeTests = 4;
+if (summary.tests !== expectedSmokeTests) {
+  problems.push(`expected ${expectedSmokeTests} smoke tests, got ${summary.tests}`);
+}
+if (summary.pass !== expectedSmokeTests) {
+  problems.push(`expected ${expectedSmokeTests} passing smoke tests, got ${summary.pass}`);
+}
 if (summary.fail > 0) problems.push(`failing tests: ${summary.fail}`);
 if (summary.skipped > 0) problems.push(`skipped tests: ${summary.skipped}`);
 if (summary.cancelled > 0) problems.push(`cancelled tests: ${summary.cancelled}`);
