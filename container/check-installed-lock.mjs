@@ -1,5 +1,5 @@
 /** Verify every installed production package path against the reviewed lock. */
-import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync, lstatSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 
 const root = resolve(process.argv[2] ?? '.');
@@ -31,7 +31,19 @@ function visitPackage(key, entry) {
 
 function visitModules(key) {
   const dir = join(root, key);
-  if (!existsSync(dir)) return;
+  let status;
+  try {
+    status = lstatSync(dir);
+  } catch (error) {
+    if (error.code === 'ENOENT') return;
+    throw error;
+  }
+  // Check the modules directory itself, not just its package entries. lstat
+  // also exposes dangling links and cycles without following them.
+  if (!status.isDirectory()) {
+    problems.push(`not an installed modules directory: ${key}`);
+    return;
+  }
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (entry.name === '.bin' || entry.name === '.package-lock.json') continue;
     const child = `${key}/${entry.name}`;

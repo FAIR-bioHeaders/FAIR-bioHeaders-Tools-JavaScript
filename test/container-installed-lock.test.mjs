@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync, realpathSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync, realpathSync, renameSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -82,4 +82,27 @@ test('installed lock refuses symlinked package trees', t => {
   const r = check(root);
   assert.equal(r.status, 1);
   assert.match(r.stderr, /not an installed package directory.*unlocked-link/);
+});
+
+for (const key of ['node_modules', 'node_modules/ajv/node_modules']) {
+  test(`installed lock refuses symlinked modules directory ${key}`, t => {
+    const root = fixture(t, packages);
+    const outside = mkdtempSync(join(tmpdir(), 'fbh-external-modules-'));
+    t.after(() => rmSync(outside, { recursive: true, force: true }));
+    const target = join(outside, 'modules');
+    // Keep every expected path/version intact: following this link was
+    // previously enough to report a successful exact-tree check.
+    renameSync(join(root, key), target);
+    symlinkSync(target, join(root, key), 'dir');
+    const r = check(root);
+    assert.equal(r.status, 1);
+    assert.ok(r.stderr.includes(`not an installed modules directory: ${key}`), r.stderr);
+  });
+}
+test('installed lock refuses a dangling nested modules link', t => {
+  const root = fixture(t, packages);
+  symlinkSync(join(root, 'absent'), join(root, 'node_modules/fair-bioheaders/node_modules'), 'dir');
+  const r = check(root);
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /not an installed modules directory: node_modules\/fair-bioheaders\/node_modules/);
 });
