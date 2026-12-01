@@ -20,24 +20,34 @@ WORKDIR /src
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 COPY . .
-RUN npm pkg set bundleDependencies=true --json \
-    && mkdir -p /out \
-    && npm pack --ignore-scripts --pack-destination /out
+RUN mkdir -p /out && npm pack --ignore-scripts --pack-destination /out
 
 FROM base AS install
 WORKDIR /opt/fair-bioheaders
+COPY --from=build /src/package.json /src/package-lock.json /tmp/fbh-lock/
 COPY --from=build /out/fair-bioheaders-*.tgz /tmp/fair-bioheaders.tgz
-COPY --from=build /src/node_modules /opt/fair-bioheaders/node_modules
-# Unpack the package tarball beside the production dependencies installed from
-# the lockfile. No new dependency resolution occurs during the image build.
-RUN mkdir -p /opt/fair-bioheaders/node_modules/fair-bioheaders \
-    && tar -xzf /tmp/fair-bioheaders.tgz --strip-components=1 -C /opt/fair-bioheaders/node_modules/fair-bioheaders \
-    && rm -f /tmp/fair-bioheaders.tgz
+# Install locked production dependencies from the reviewed repository lock in a
+# temp dir, then install the actual packed package without re-resolving
+# transitive deps. The lock file is retained for provenance/verification.
+RUN cd /tmp/fbh-lock \
+    && npm ci --omit=dev --ignore-scripts --no-audit --no-fund \
+    && mkdir -p /opt/fair-bioheaders/node_modules \
+    && cp -a /tmp/fbh-lock/node_modules/. /opt/fair-bioheaders/node_modules/ \
+    && cp /tmp/fbh-lock/package-lock.json /opt/fair-bioheaders/package-lock.json \
+    && mkdir -p /tmp/pkg \
+    && tar -xzf /tmp/fair-bioheaders.tgz -C /tmp/pkg \
+    && mkdir -p /opt/fair-bioheaders/node_modules/fair-bioheaders \
+    && cp -a /tmp/pkg/package/. /opt/fair-bioheaders/node_modules/fair-bioheaders/ \
+    && printf '{"name":"fair-bioheaders-runtime","private":true,"type":"module"}\n' > /opt/fair-bioheaders/package.json \
+    && npm cache clean --force \
+    && rm -rf /tmp/fair-bioheaders.tgz /tmp/pkg /tmp/fbh-lock
 
 FROM install AS test
-# Keep smoke scripts outside the runtime's copied node_modules directory.
-COPY container/smoke.mjs container/run-smoke.mjs /opt/fair-bioheaders/container-smoke/
-RUN node /opt/fair-bioheaders/container-smoke/run-smoke.mjs /opt/fair-bioheaders/container-smoke/smoke.mjs
+# Exercise the installed package outside the source checkout. The smoke tests
+# resolve `fair-bioheaders` from /opt/fair-bioheaders/node_modules.
+COPY container/smoke.mjs container/run-smoke.mjs container/check-installed-lock.mjs /opt/fair-bioheaders/
+RUN node /opt/fair-bioheaders/check-installed-lock.mjs \
+    && node /opt/fair-bioheaders/run-smoke.mjs /opt/fair-bioheaders/smoke.mjs
 
 FROM ${RUNTIME_IMAGE} AS runtime
 ARG VERSION=0.0.0
@@ -58,6 +68,8 @@ RUN apk add --no-cache libstdc++ libgcc \
     && adduser -S -G fbh -u 1000 fbh
 COPY --from=base /usr/local/bin/node /usr/local/bin/node
 COPY --from=test --chown=fbh:fbh /opt/fair-bioheaders/node_modules /opt/fair-bioheaders/node_modules
+COPY --from=test --chown=fbh:fbh /opt/fair-bioheaders/package.json /opt/fair-bioheaders/package-lock.json /opt/fair-bioheaders/
+RUN chown fbh:fbh /opt/fair-bioheaders
 
 ENV NODE_ENV=production
 USER fbh

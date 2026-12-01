@@ -32,10 +32,10 @@ docker build -t fbh-js-issue32:runtime .
 
 The build has separate stages:
 
-1. `build` - installs production dependencies with `npm ci` from the lockfile and runs `npm pack --ignore-scripts`.
-2. `install` - unpacks the package tarball beside the production dependencies from the lockfile; it performs no additional dependency resolution.
-3. `test` - runs the smoke tests against that installed package outside the source checkout.
-4. `runtime` - depends on `test` and copies only its tested `node_modules` (excluding the smoke scripts) and the Node binary into a clean Alpine runtime with `libstdc++`/`libgcc`.
+1. `build` - installs lockfile dependencies and runs `npm pack --ignore-scripts`.
+2. `install` - runs `npm ci --omit=dev --ignore-scripts` from the reviewed `package-lock.json`, then installs the actual packed package into `node_modules/fair-bioheaders` without re-resolving transitive dependencies.
+3. `test` - verifies installed production dependency identity against `package-lock.json`, then runs exact-name smoke checks against the installed package outside the source checkout.
+4. `runtime` - depends on `test` and copies only the tested Node binary, installed package, and lock metadata into a clean Alpine runtime with `libstdc++`/`libgcc`.
 
 Build fails if the smoke-test guard fails.
 
@@ -43,12 +43,16 @@ Build fails if the smoke-test guard fails.
 
 The container smoke tests import from `fair-bioheaders` (bare package specifier) and are executed from `/opt/fair-bioheaders`, outside any source checkout.
 
-They cover:
+`container/check-installed-lock.mjs` verifies that installed production dependencies match the reviewed `package-lock.json` production set exactly (missing, extra, or version-mismatched packages fail).
+
+`container/run-smoke.mjs` executes `node --test --test-reporter=tap` and requires the exact four required checks by name and count. It fails if the TAP summary is missing, count differs, any required test is missing, any unexpected test appears, or any fail/skip/cancelled/todo occurs.
+
+Required smoke checks:
 
 - **Bytes/checksum**: `inspectBytes` accepts a self-consistent FHR fixture and reports matching checksum/release; `stripBytes` preserves exact payload bytes.
 - **Structured errors**: tampered bytes return `valid === false`, an `errors` array with a checksum mismatch, and checksum fields, without throwing.
 - **Bundle provenance/resources**: installed package includes `LICENSE`, `package.json`, `schemas/provenance.json`, `drafts/provenance.json`, `conformance/provenance.json`; provenance objects include expected current release/types and manifest fields.
-- **Required-test guards**: `container/run-smoke.mjs` requires exactly four tests and four passes, and fails if the `node --test` summary is missing or any test fails, is skipped, cancelled, or todo.
+- **Guard negative controls** (repo test `test/container-smoke-guard.test.mjs`): missing required check, empty test file, skipped required check, failed required check, and unexpected replacement tests with matching count are rejected.
 
 To run the smoke tests against the built runtime image:
 

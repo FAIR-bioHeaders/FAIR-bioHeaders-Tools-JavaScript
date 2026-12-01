@@ -8,9 +8,21 @@ import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
 
 const smokePath = resolve(process.argv[2] ?? 'smoke.mjs');
-const result = spawnSync(process.execPath, ['--test', smokePath], {
+const requiredTests = [
+  'installed package inspects valid bytes and reports checksum/release',
+  'installed package strip preserves exact payload bytes',
+  'invalid bytes produce structured errors without throwing',
+  'bundle provenance and required resource files are present',
+];
+
+const childEnv = { ...process.env };
+for (const key of Object.keys(childEnv)) {
+  if (key.startsWith('NODE_TEST')) delete childEnv[key];
+}
+
+const result = spawnSync(process.execPath, ['--test', '--test-reporter=tap', smokePath], {
   encoding: 'utf8',
-  env: process.env,
+  env: childEnv,
 });
 
 if (result.stdout) process.stdout.write(result.stdout);
@@ -46,17 +58,31 @@ const problems = [];
 for (const [key, value] of Object.entries(summary)) {
   if (!Number.isFinite(value)) problems.push(`missing summary field: ${key}`);
 }
-const expectedSmokeTests = 4;
-if (summary.tests !== expectedSmokeTests) {
-  problems.push(`expected ${expectedSmokeTests} smoke tests, got ${summary.tests}`);
+if (summary.tests !== requiredTests.length) {
+  problems.push(`expected ${requiredTests.length} smoke tests, got ${summary.tests}`);
 }
-if (summary.pass !== expectedSmokeTests) {
-  problems.push(`expected ${expectedSmokeTests} passing smoke tests, got ${summary.pass}`);
+if (summary.pass !== requiredTests.length) {
+  problems.push(`expected ${requiredTests.length} passing smoke tests, got ${summary.pass}`);
 }
 if (summary.fail > 0) problems.push(`failing tests: ${summary.fail}`);
 if (summary.skipped > 0) problems.push(`skipped tests: ${summary.skipped}`);
 if (summary.cancelled > 0) problems.push(`cancelled tests: ${summary.cancelled}`);
 if (summary.todo > 0) problems.push(`todo tests: ${summary.todo}`);
+
+const observed = new Set();
+for (const line of output.split(/\r?\n/)) {
+  const m = /^ok \d+ - (.+)$/.exec(line);
+  if (m) observed.add(m[1].trim());
+  const notOk = /^not ok \d+ - (.+)$/.exec(line);
+  if (notOk) observed.add(notOk[1].trim());
+}
+for (const name of requiredTests) {
+  if (!observed.has(name)) problems.push(`missing required test: ${name}`);
+}
+for (const name of observed) {
+  if (!requiredTests.includes(name)) problems.push(`unexpected test: ${name}`);
+}
+
 if (result.status !== 0) problems.push(`node --test exit status: ${result.status}`);
 
 if (problems.length > 0) {
