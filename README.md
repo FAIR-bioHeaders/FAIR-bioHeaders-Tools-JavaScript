@@ -2,35 +2,50 @@
 
 Read, check and strip [FAIR-bioHeaders](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Specification)
 metadata headers — FHR in reference-genome FASTA and GFA, FHP in protein FASTA,
-FHGFF3 in GFF3 — from JavaScript on Node.js.
+FHGFF3 in GFF3, FHT in transcriptome FASTA — from JavaScript on Node.js.
 
 A FAIR-bioHeaders header is a block of YAML lines at the top of a data file
 (`;~key: value` in FASTA, `#~key: value` in GFA and GFF3). The metadata validates
 against a per-type JSON Schema, and a SHA-512/256 checksum of the file's exact
-bytes covers everything except the checksum line itself. This library implements
-the reader side of those rules: parse the header, recompute the checksum, select
-the contract the record cites, validate against it, and take the header out again.
+bytes covers everything except the checksum line itself. This library is the
+reader side of those rules for Node.js: parse the header, recompute the checksum,
+select the contract the record cites, validate against it, and take the header out
+again. The rules run in the shared FAIR-bioHeaders engine, the
+[FAIR-bioHeaders-Tools](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Tools)
+Rust core compiled to WebAssembly and installed from npm as
+[`@fair-bioheaders/core`](https://www.npmjs.com/package/@fair-bioheaders/core) 0.9.0
+(exact pin, `.github/engine-pin.json`). The API is asynchronous.
 
 ```js
-import { writeFileSync } from 'node:fs';
-import { inspectFile, stripFile } from 'fair-bioheaders';
+import { inspectFile, stripFileTo } from 'fair-bioheaders';
 
-const reading = inspectFile('genome.fhr.fasta');
+const reading = await inspectFile('genome.fhr.fasta');
 if (!reading.valid) {
-  console.error(reading.errors);       // why the file is not a conforming FHR file
+  console.error(reading.outcome);      // 'invalid', 'unsupported' (V4) or 'limit'
+  console.error(reading.errors);       // e.g. 'R3.checksum-mismatch: Checksum verification failed'
 } else {
-  console.log(reading.schema);         // { type: 'FHR', release: 'v0.6.0', schemaVersion: '2.1', rule: 'V3' }
-  console.log(reading.checksum);       // { stated, computed, matches: true }
-  console.log(reading.warnings);       // R11/R13-precision/R14 and non-empty-value warnings
-  writeFileSync('genome.plain.fasta', stripFile('genome.fhr.fasta'));
+  console.log(reading.selection);      // { type: 'FHR', release: 'v0.8.0', rule: 'V3', schemaFile: 'fhr-2.1.json', schemaSha256, draft: false }
+  console.log(reading.checksum);       // { stated, computed, matches: true, coveredBytes }
+  console.log(reading.engine);         // the pinned engine build that produced this reading
+  await stripFileTo('genome.fhr.fasta', 'genome.plain.fasta');
 }
 ```
 
 ## What this is, and what it is not
 
-**It is a native JavaScript library.** Every check runs on Node's own `crypto`
-(SHA-512/256), `zlib` and `ajv`. No Python, no CPython-under-Pyodide, no
-WebAssembly, no subprocess.
+**It is a Node.js library around the shared engine.** Reading, validation,
+checksum verification and stripping run in `@fair-bioheaders/core`, the same Rust
+engine the FAIR-bioHeaders-Tools CLI and the Python package use, here as one
+WebAssembly module loaded once per process (spec 001, decided 2026-12-15). There is
+no JavaScript fallback: if the engine cannot be loaded, or the installed build is
+not the pinned one, every call rejects with an `EngineError`. No Python, no Rust
+toolchain and no subprocess is involved, and nothing is fetched at run time.
+
+Three things still run in JavaScript: the opt-in rule-V7 draft lane (the FHT draft
+and the historical FHGM extension, `{drafts: [...]}`), the FHGM model rules, and the
+FHT C3 parent-link check. The former JavaScript rule implementation
+(`src/js-reader.js`) is kept as the lane and as the reference the CI differential
+compares the engine with; it is not a fallback.
 
 **It is not the website's tooling.** The browser tools on
 [fhref.org](https://fhref.org) (the metadata viewer, the table builder, the
@@ -51,7 +66,8 @@ FHGFF3 header says nothing about the features below it.
 checksum or emits a header. See [What is not implemented](#what-is-not-implemented).
 
 **It is not a Python wrapper.** The primary CI job installs no Python and runs no
-foreign runtime; the reference-toolkit differentials are a separate, labelled
+foreign runtime; it checks the engine pin and runs the engine differential. The
+reference-toolkit differentials are a separate, labelled
 supplemental job, and the check that the pinned drafts still match the owning
 repositories' live default branch is a third job, advisory and non-gating. See
 [Conformance](#conformance).
@@ -79,52 +95,64 @@ A local minimal Node.js Alpine runtime image candidate is documented in
 [`docs/CONTAINER.md`](docs/CONTAINER.md). It is a build/test/documentation
 candidate only: no image push, registry publication, npm release, or deployment
 is authorized by that document. The runtime contains the installed JavaScript
-package and required schema/resource/license files; it does not include Rust,
-Cargo, Python, npm/corepack, or build caches.
+package (with the pinned `@fair-bioheaders/core` WebAssembly engine, checked
+against `.github/engine-pin.json` while the image is built) and required
+schema/resource/license files; it does not include Rust, Cargo, Python,
+npm/corepack, or build caches.
 
 ## Supported contracts
 
 | Type | File | Contract | `schemaVersion` | Supported here |
 | --- | --- | --- | --- | --- |
-| FHR | reference genome FASTA, GFA | `fhr.json` | `'2.1'` (2.0, 1 historically) | yes |
-| FHP | protein FASTA | `fhp.json` | `'1.2'` (1.0, 1.1) | yes |
-| FHGFF3 | GFF3 annotation | `fhgff3.json` | `'1.2'` (1.0, 1.1) | yes |
-| FHT | transcriptome | — | — | **no: draft.** Recognised only through the opt-in rule-V7 lane, against bytes pinned by commit and SHA-256 |
-| FHGM | gene-model records inside an FHGFF3 header | — | — | **no: draft.** Same lane; not a header type, and judged beside the FHGFF3 result |
+| FHR | reference genome FASTA, GFA | `fhr.json` | `'2.1'` (2.0, 1 historically) | yes (engine) |
+| FHP | protein FASTA | `fhp.json` | `'1.2'` (1.0, 1.1) | yes (engine) |
+| FHGFF3 | GFF3 annotation | `fhgff3.json` | `'1.2'` (1.0, 1.1) | yes (engine) |
+| FHT | transcriptome FASTA | `fht.json` | `'1.0'` | yes (engine), released in v0.7.0; C3 parent links stay JavaScript |
+| FHGM | gene-model records inside an FHGFF3 header | — | — | **no native FHGM.** The historical draft is read only through the opt-in rule-V7 lane, against bytes pinned by commit and SHA-256 |
 
-Versions were read from the shared registry, not assumed: `schemas/versions.json`
-at tag `v0.6.0` of FAIR-bioHeaders-Specification states FHR `'2.1'`, FHP `'1.2'`,
-FHGFF3 `'1.2'`, and lists no row for FHT or FHGM. The contracts declare
-`"$schema": "https://json-schema.org/draft/2020-12/schema"`, so validation uses
-ajv's 2020-12 build; see [`docs/CAPABILITY.md`](docs/CAPABILITY.md).
+Versions were read from the shared registry, not assumed: `schemas/provenance.json`
+records `schemas/versions.json` at tag `v0.8.0` of FAIR-bioHeaders-Specification
+(commit `72cb46b98160ecc7a7f20ef579a6879d5030c40b`), which states FHR `'2.1'`, FHP
+`'1.2'`, FHGFF3 `'1.2'` and FHT `'1.0'`. The current citations are
+`https://w3id.org/fair-bioheaders/fhr/v0.8.0`, `https://w3id.org/fair-bioheaders/fhp/v0.8.0`,
+`https://w3id.org/fair-bioheaders/fhgff3/v0.8.0` and
+`https://w3id.org/fair-bioheaders/fht/v0.8.0`. The engine bundles the same v0.8.0
+contracts (`bundle_id` `fhb-e4069b5663d5922e`); the copies under `schemas/` are kept
+for the JavaScript reference and the V7 lane. The contracts declare
+`"$schema": "https://json-schema.org/draft/2020-12/schema"`; see
+[`docs/CAPABILITY.md`](docs/CAPABILITY.md).
 
-The shared project has published FHT in `v0.7.0` and native FHGM in `v0.8.0`.
-This library deliberately refreshed its consumer development pins on 2026-11-20, including the historical
-FHGM extension inside FHGFF3. Neither released addition is supported here: the
-library makes no released selection or version claim for either. Its FHT development
-contract requires the record field `schemaVersion: 1.0`; this is not a released
-registry entry. Neither type has a consumer w3id alias or registry row,
-and `schemas/provenance.json` lists released contracts only.
+The shared project published FHT in `v0.7.0` and native FHGM in `v0.8.0`. Released
+FHT is read by the engine. Native FHGM is not implemented here: the engine's model
+checks and this library's JavaScript FHGM rules disagree on some vectors (a
+follow-up outside this repository), so FHGM stays on the JavaScript lane. This
+library also keeps its consumer development pins of 2026-11-20 for the FHT draft and
+the historical FHGM extension inside FHGFF3; neither pin is a released selection,
+and neither draft pin has a w3id alias or a row in `schemas/provenance.json`.
 
-What it does implement is the reader lane rule V7 defines, and the lane is a caller
-decision rather than a capability that switches itself on:
+The reader lane rule V7 defines is also implemented, in JavaScript, and the lane is
+a caller decision rather than a capability that switches itself on:
 
 ```js
 import { inspectFile } from 'fair-bioheaders';
 
-// default: no lane. A draft citation is "any other value" under V5 and is read as FHR.
-inspectFile('rna.fht.fasta');
+// default: no lane, the engine. A draft (raw-main) citation is "any other value" under V5 and is read as FHR.
+await inspectFile('rna.fht.fasta');                  // backend: 'engine'
 
 // explicit: recognise the pinned FHT draft, and be told on every record that it is a draft.
-const draft = inspectFile('rna.fht.fasta', { drafts: ['FHT'] });
-draft.schema;   // { type: 'FHT', release: null, schemaVersion: null, rule: 'V7' }
-draft.warnings; // ['FHT: warning: schema …/FHT-Specification/main/fht.json is an unreleased draft (commit …, sha256 … of those bytes); read against that pinned draft, not a released schema']
+const draft = await inspectFile('rna.fht.fasta', { drafts: ['FHT'] });
+draft.backend;   // 'javascript-v7-lane'
+draft.selection; // { type: 'FHT', release: null, schemaVersion: null, rule: 'V7', schemaFile: null, schemaSha256: null, draft: true }
+draft.warnings;  // ['FHT: warning: schema …/FHT-Specification/main/fht.json is an unreleased draft (commit …, sha256 … of those bytes); read against that pinned draft, not a released schema']
 
 // FHGM: records ride inside an FHGFF3 header; the verdict is reported beside the file's own.
-const withModels = inspectFile('annotation.fhgff3.gff3', { drafts: ['FHGM'] });
-withModels.valid;      // the released FHGFF3 result - unchanged by any draft verdict
+const withModels = await inspectFile('annotation.fhgff3.gff3', { drafts: ['FHGM'] });
+withModels.valid;      // the FHGFF3 result - unchanged by any draft verdict
 withModels.fhgm.valid; // the draft verdict on x-fhgm-models
 ```
+
+The lane is never the default: only a non-empty `drafts` option opens it, and
+`{drafts: []}` stays on the engine.
 
 The draft bytes are vendored under `drafts/` and pinned in `drafts/provenance.json`
 to the commit and SHA-256 below; the digest is re-verified before anything reads
@@ -173,126 +201,129 @@ its reason.
 
 ## API
 
-All functions are named exports of the package root. The library is ESM only.
+All functions are named exports of the package root. The library is ESM only, and
+every function that reads or strips a file returns a promise. The engine is loaded on
+the first call (one load per process, however many calls are in flight); importing
+the package loads nothing.
 
 | Function | What it does |
 | --- | --- |
-| `inspectBytes(bytes, {container})` | check a file's bytes; returns a `Reading` |
-| `inspectFile(path, {container})` | the same for a file on disk, read in chunks (sync) |
-| `inspectFileAsync(path, opts)`, `inspectStream(asyncIterable, opts)` | the same as a stream: any size, gzip included, memory the size of the header; returns a `Promise<Reading>` |
-| `stripBytes(bytes, {container})`, `stripFile(path, {container})` | remove the header block, byte-exact |
-| `stripFileTo(input, output, opts)` | the same as a stream, written to `output` once header structure and input transport are accepted; does not validate schema/checksum |
-| `computeChecksum(bytes, container)` | R2-R5: the stated value, the recomputed value and the covered bytes |
-| `HeaderScanner` | the single pass behind all of these: `push` chunks, then `finish` |
+| `inspectBytes(bytes, {container})` | check a file's bytes (a `Uint8Array`); resolves to a `Reading` |
+| `inspectStream(asyncIterable, {container})` | the same over chunks, any size, gzip and BGZF included |
+| `inspectFile(path, opts)` | the same for a file on disk, streamed in 1 MiB chunks; the container is inferred from the name unless `container` is given |
+| `validateMetadata(text \| bytes \| object, {format: 'json' \| 'yaml'})` | contract selection and validation of a metadata document with no data file |
+| `stripBytes(bytes, {container})`, `stripFile(path, opts)` | remove the header block, byte-exact; resolve to the payload bytes |
+| `stripFileTo(input, output, opts)` | the same, streamed to `output` through a temporary `.partial` file that is renamed only on success |
+| `load()` | load the engine now; resolves to its identity (`version`, `engineVersion`, `abiVersion`, `wasmInterface`, `bundleId`, `specCommit`, `wasmSha256`) |
+| `ENGINE_PIN`, `EngineError`, `StripRejected`, `HeaderError` | the pinned engine identity and the three error classes |
 | `digest(bytes)` | base64 SHA-512/256 of exactly those bytes |
-| `headerLines(bytes, container)`, `splitLines(bytes)`, `headerText(bytes, container)` | the byte-level header scan |
-| `loadHeaderYaml(text)` | R8/R12/R13-safe YAML reading → `{metadata, warnings}` |
-| `selectSchema(record, {drafts})` | V1-V6 selection over the bundled copies; `{drafts: [...]}` opens the V7 lane |
-| `validateRecord(record, selection)` | contract validation, format assertion and warnings |
+| `containerOf(path)`, `READ_CONTAINERS` | the container a file name implies; the containers the engine takes (`fasta`, `gfa`, `gff3`) |
 | `TYPES`, `TYPE_IDS`, `RELEASED_TYPES`, `DRAFT_TYPE_IDS`, `capability(...)`, `capabilityRows()`, `headerTypesByContainer(...)`, `describeType(...)` | the five-type registry the capability matrix is rendered from |
-| `draftSupport()`, `draftEntry(type)`, `draftSuitePin(type)`, `loadDraft(type)`, `verifyDraftBytes(dir)` | the rule-V7 pin: what it is, where the bytes are, whether they still match, and which development-suite revision this build's draft evidence names |
-| `checkFhgmModels(header, {base, overlay, predecessors, features, geneIds})` | the FHGM draft verdict: B1, K1, K2, K3, K5, K6, and K4 against `features` (row facts or GFF3 content) or `geneIds`; `inspectBytes` defaults `features` to the file's own bytes when the lane names FHGM and the file is read as GFF3, and to no layer at all in another container, where K4 reports `not-checked` |
-| `verifyParentLinks(record, {resolveParent})` | FHT draft rule C3: checked-pass / checked-fail / unchecked, against parent bytes the caller hands over |
-| `containerOf(path)`, `decompress(bytes)`, `sha512_256Available()` | helpers |
-| `CURRENT_RELEASE`, `FHR1_RELEASE`, `DIALECT`, `releasesFor(type)`, `hasSchema(type, release)`, `loadSchema(type, release)`, `schemaEntry(type, release)`, `describeSupport(type)` | what this build bundles |
-| `plainScalarIsPortable(text)`, `plainScalarOverflows(text)`, `resolveCore(text)`, `resolveYaml11(text)` | the R12/R13 scalar tables, exposed for reuse and testing |
+| `draftSupport()`, `draftEntry(type)`, `draftSuitePin(type)`, `loadDraft(type)`, `draftProvenance` | the rule-V7 pin: what it is, where the bytes are, and which development-suite revision this build's draft evidence names |
+| `checkFhgmModels(header, {base, overlay, predecessors, features, geneIds})` | the FHGM draft verdict (JavaScript): B1, K1, K2, K3, K5, K6, and K4 against `features` (row facts or GFF3 content) or `geneIds` |
+| `verifyParentLinks(record, {resolveParent})` | FHT rule C3 (JavaScript): checked-pass / checked-fail / unchecked, against parent bytes the caller hands over |
 
-A `Reading` is `{valid, container, metadata, checksum: {stated, computed, matches},
-schema: {type, release, schemaVersion, rule}, warnings: string[], errors: string[]}`,
-plus `parentLinks` for an FHT draft reading that was given parents and `fhgm` for a
-reading taken with the FHGM lane open. `release` and `schemaVersion` are null on a V7
-reading, and `schema.draft` carries the citation, commit and digest it was taken
-against.
-`inspectBytes` does not throw for a non-conforming file — the findings are in
-`errors`. An unavailable contract is reported as
-`FHR: unsupported schema version: … (this tool has FHR schemas for main (v0.6.0), …)`
-and the record is never checked against a different schema (V4).
+A `Reading` is `{outcome, valid, container, metadata, checksum: {stated, computed,
+matches, coveredBytes}, selection: {type, release, rule, schemaFile, schemaSha256,
+draft}, diagnostics, errors, warnings, layers, engine, json, backend}`.
+`outcome` is `valid`, `invalid`, `unsupported` (V4: a release this build has no
+contract for; the record is never checked against a different schema) or `limit`
+(a reader limit, such as more than 10,000 header lines). `diagnostics` are the
+engine's structured findings (`severity`, `code`, `rule`, `layer`, `message`,
+`headerLine`, `byteOffset`, `byteLength`, `jsonPointer`); `errors` and `warnings`
+are the same as `code: message` strings. `json` is the engine's exact result text,
+and `engine` names the build that produced it. A reading taken with the V7 lane open
+has `backend: 'javascript-v7-lane'`, `engine: null`, `json: null`, the lane's
+`selection.schemaVersion`, and `fhgm` / `parentLinks` blocks where they apply.
 
-The rules each finding names are the shared identifiers: `R1`-`R15`
+Nothing rejects for a non-conforming file. A promise rejects for a caller error (a
+`TypeError` for input that is not bytes, a `HeaderError` for a missing or unknown
+container), for an engine that cannot be loaded or is not the pinned build
+(`EngineError`, `code` 8 for an incompatible build), and in strip for a header block
+the engine refuses (`StripRejected`, with the engine's `diagnostic`).
+
+The rules each finding names are the shared identifiers: `R1`-`R17`
 ([`docs/FORMAT.md`](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Specification/blob/main/docs/FORMAT.md)),
-`P1`-`P2` (`docs/FHP.md`), `G1`-`G3` (`docs/FHGFF3.md`) and `V1`-`V6`
-(`docs/SCHEMA-VERSIONS.md`).
+`P1`-`P2` (`docs/FHP.md`), `G1`-`G3` (`docs/FHGFF3.md`), `C1`-`C3` (`docs/FHT.md`)
+and `V1`-`V7` (`docs/SCHEMA-VERSIONS.md`).
 
 ## Conformance
 
 Acceptance is the shared suite: FAIR-bioHeaders-Specification's `conformance/`
-vectors, vendored byte-for-byte and pinned in `conformance/provenance.json`. No
-JavaScript-specific test suite is defined, and none is needed — the vectors are
-language-neutral by design.
+vectors at tag `v0.8.0`, vendored byte-for-byte and pinned in
+`conformance/provenance.json`, including the released FHT sub-suite
+`conformance/fht-v0.7.0/`. No JavaScript-specific test suite is defined, and none
+is needed — the vectors are language-neutral by design.
 
 ```sh
-npm test                     # unit tests + the shared vectors (63 skipped, see below)
+npm test                     # unit tests + the shared vectors (not-run vectors are skipped with a reason)
 npm run test:ci              # the same suite, accounted: zero tests / missing vector / unexplained skip fails
-npm run conformance          # per-format table over all 291 vectors
+npm run conformance          # per-format table over all 412 vectors (319 shared + 93 FHT)
+npm run check:engine-pin     # the installed @fair-bioheaders/core is the pinned build
 npm run check:vendoring      # the vendored copies and the pinned drafts still match their provenance
 npm run check:drafts         # just the draft pins
 npm run check:matrix         # docs/MATRIX.md still matches src/types.js (`npm run matrix` regenerates it)
 npm run check:docs           # README/llms.txt state the registry's versions and real counts
-npm run check:license        # LICENSE and package.json agree, body is canonical MPL-2.0
+npm run check:license        # LICENSE and package.json agree, body is canonical MPL-2.0, dependency licences as installed
+node scripts/engine-differential.mjs   # the engine against the JavaScript reference, over every input
 ```
 
-Current result on the pinned suite: **228 of 228 runnable vectors pass** —
-fasta 98/98, gfa 56/56, fhp-fasta 36/36, fhgff3 38/38 — and **63 vectors are not
-run** (jsonld 37, microdata 26) because those reader paths are not implemented.
-They are reported as skipped with a reason, never as passes. With the V7 lane
-requested, the same reading path is exercised against the two development suites
-that own the drafts, each verified against its own pin before anything is scored:
-**183 pass, 0 fail, 2 not-run across 185 development vectors**, measured
-2026-11-20. FHT is **93/93** at suite `e6ba1c737c9c`; FHGM is **90 pass / 0 fail /
-2 not-run** at `e8e26d7cb902`. The two abstentions name unavailable K4 evidence and a
-GFF3-validator-owned rejection; neither is counted as a pass. FHT C1 checks the
-BUSCO component sum against total, refusing counts outside JavaScript’s safe
-integer range because their input precision cannot be guaranteed. Contract and suite pins are independent,
-verified before scoring; prior pins remain in `drafts/provenance.json`. The four
-former FHT promotion candidates now carry upstream D3 acceptance for file identity
-only, without a claim of biological derivation. These results never add to
-the 291. Full breakdown, and the list of what is not implemented or claimed:
-[`docs/CONFORMANCE.md`](docs/CONFORMANCE.md), and [`docs/USAGE.md`](docs/USAGE.md) for recipes.
+Current result on the pinned suite of 319 vectors: **254 of 254 runnable vectors
+pass** — fasta 107/107, gfa 58/58, fhp-fasta 43/43, fhgff3 46/46 — and **65 vectors
+are not run** (jsonld 38, microdata 27) because those reader paths are not
+implemented. Of the 93 released FHT vectors, **89 pass and 4 are not run**: they
+expect a C3 `checked-fail` against parent files the v0.8.0 suite does not publish.
+Not-run vectors are reported as skipped with a reason, never as passes.
 
-The same vectors were also run through the released Python toolkit
-(`fair-bioheaders` 0.12.0) for comparison: `npm run capability:toolkit` reports
-validity on 217 uncompressed sequence vectors and byte-equality of `strip` on the
-77 valid ones, with no disagreements.
+**The engine differential.** CI also reads every input through the engine and
+through the JavaScript reference (`src/js-reader.js`) and compares verdict,
+checksum, metadata, selection and strip, and the engine's result over 1-, 7- and
+4096-byte chunks: 492 inputs, or 512 with the 20 C3 parent-link cases where the FHT
+suite is checked out. Every difference must be declared, with a reason, in
+`test/engine-differences.json`; an undeclared difference, a declaration whose
+condition does not hold and a declaration nothing exercises all fail. The declared
+classes are where the reference stops early on input both reject, the V4
+placeholder, the strip decisions of OD-5, released FHT (which the reference does
+not have) and one parent-link case; see [`docs/CONFORMANCE.md`](docs/CONFORMANCE.md).
+
+With the V7 lane requested, the JavaScript lane is exercised against the two
+development suites that own the drafts, each verified against its own pin before
+anything is scored: **183 pass, 0 fail, 2 not-run across 185 development vectors**,
+measured 2026-11-20. FHT is **93/93** at suite `e6ba1c737c9c`; FHGM is **90 pass / 0
+fail / 2 not-run** at `e8e26d7cb902`. The two abstentions name unavailable K4
+evidence and a GFF3-validator-owned rejection; neither is counted as a pass. These
+results never add to the 319. Full breakdown, and the list of what is not implemented
+or claimed: [`docs/CONFORMANCE.md`](docs/CONFORMANCE.md), and
+[`docs/USAGE.md`](docs/USAGE.md) for recipes.
 
 A requested draft suite without a complete pin is refused before any suite is
 scored (issue #8, reaffirmed 2026-11-16). Missing or partial suite provenance exits
-2 with `NOTHING SCORED`; no supplied existing suite path exits 3. The low-level
-pin-view API can report absence, but neither runner nor suite-check CLI treats it
-as verified evidence. Shipped pins and default released behavior are unchanged.
+2 with `NOTHING SCORED`; no supplied existing suite path exits 3. Shipped pins and
+default released behavior are unchanged.
 
 ## Limits you should know about
 
-- **Integers beyond 2^53-1 are rounded.** JavaScript numbers are IEEE-754 doubles
-  and `js-yaml` has no BigInt channel, so a header integer larger than
-  `Number.MAX_SAFE_INTEGER` is read approximately. The reader reports this as a
-  `precision warning` rather than hiding it. Python and Java readers hold the
-  exact value. No shared vector exercises this.
-- **Node only, for now.** SHA-512/256 comes from `node:crypto`. WebCrypto's
-  `subtle.digest` supports SHA-1/256/384/512 but not SHA-512/256, so a browser or
-  Deno/Bun build needs a pure-JavaScript SHA-512/256 implementation. None is
-  included, and browser support is not claimed.
-- **One pass, bounded memory.** Every reader scans the bytes once: the header
-  lines are kept (at most 1 MiB and 10,000 lines, the limits of `docs/FORMAT.md`)
-  and every other byte goes straight into the SHA-512/256 hash. `inspectFile`
-  reads a plain file in 1 MiB chunks, so its size is not limited (files over
-  2 GiB are tested). In-memory gzip/BGZF decompression (`inspectBytes`,
-  `inspectFile`, `stripBytes`, `stripFile`, `decompress`) stops at
-  `maxDecompressedBytes`, 1 GiB by default, with an error in the reading instead
-  of exhausting memory. `inspectFileAsync`, `inspectStream` and `stripFileTo`
-  decompress as a stream and have no such limit. The 64 MiB metadata-file limit
-  does not arise: this library reads no metadata files. The one exception is the
-  FHGM draft lane on a GFF3 file, which also keeps the file's own feature index
-  for K4 (each row's `type` and `ID`, and at most 20 listed malformed rows); a
-  FASTA or GFA file is never indexed, whichever draft lanes are open.
-- **No `format`-by-annotation shortcuts.** `date` is asserted through
-  `ajv-formats` and `uri` through this library's own RFC 3986 check
-  (`src/uri.js`), because 2020-12 leaves `format` as an annotation and a silent
-  validator would accept `dateCreated: "2022-13-45"`. The `ajv-formats` `uri`
-  check refuses a URI with an empty hier-part (`urn:`, `doi:`, `mailto:`), which
-  RFC 3986 and the Python toolkit accept; such a value passes `format: uri` here
-  too, and R14 still warns about it. This holds inside the draft
-  lane too: the lane's tests assert that a bad `dateCreated` is refused by the
-  pinned FHT contract.
+- **Integers beyond 2^53-1 are inexact in `metadata`.** The engine reads them
+  exactly, and `reading.json` carries the exact text; `reading.metadata` is that
+  text parsed by JavaScript, whose numbers are IEEE-754 doubles. The reader reports
+  every such integer with an R13 warning (`PRECISION.integer`, with its JSON
+  pointer) rather than hiding it. The V7 lane reads through `js-yaml` and warns the
+  same way.
+- **Node only, for now.** The engine module is read from the installed package with
+  `node:fs`, and `digest` uses `node:crypto`. Browser, Deno and Bun support is not
+  claimed.
+- **Asynchronous only.** There is no synchronous API (decided 2026-12-15).
+- **Streaming, bounded memory.** `inspectFile`, `inspectStream`, `stripFile` and
+  `stripFileTo` feed the engine 1 MiB chunks, and the engine keeps only the header
+  lines (at most 1 MiB and 10,000 lines, the limits of `docs/FORMAT.md`; beyond
+  them the outcome is `limit`). A file over 2 GiB is tested. gzip and BGZF input is
+  decompressed by the engine. The FHGM draft lane on a GFF3 file also keeps the
+  file's own feature index for K4 (each row's `type` and `ID`, and at most 20
+  listed malformed rows); a FASTA or GFA file is never indexed.
+- **A streamed strip can be refused after it started.** The engine refuses some
+  header blocks only once it reaches them (for example a header that starts after
+  data). `stripFileTo` writes to a temporary file and removes it on refusal, so
+  `output` is either complete or absent; `StripRejected` reports `writtenBytes`.
 - **A draft reading is not a released-contract reading.** It is labelled in three
   machine-checkable places (`rule: 'V7'`, `release: null`, the warning naming the
   commit and digest), and it never changes what the same bytes produce with the
@@ -305,22 +336,25 @@ in [`docs/MATRIX.md`](docs/MATRIX.md):
 
 - **no writer.** No `combine`, no checksum emission, no YAML/JSON/JSON-LD/microdata
   output for any type. Creating or editing a header means a tool that writes one.
-- **no JSON-LD or HTML microdata reader.** All 63 vectors of those two formats are
+- **no JSON-LD or HTML microdata reader.** All 65 vectors of those two formats are
   reported not-run with their reasons (`docs/JSONLD.md` J3-J5 need a JSON-LD 1.1
   processor; `docs/MICRODATA.md` M2 needs HTML parsing with implied end tags).
   Nothing here reads a `.jsonld` or `.html` file.
 - **no GFF3 feature validation**, and deliberately so: `gff3-validator` owns feature
   lines, SO terms and biology. The FHGM lane's K4 reads two columns of each feature
   row (`type` and `ID`) to resolve a `featureId` pointer; it judges none of them.
-- **no parent-link verification by default.** A released record's parent checksum is
-  metadata this library reports without recomputing. C3 recomputation runs only
-  inside the FHT lane, only against parent bytes the caller hands over, and an
-  unsupplied parent leaves the link `unchecked` - never `verified`.
-- **no gzip writing, no browser, Deno or Bun build** (SHA-512/256 comes
-  from `node:crypto`; WebCrypto does not offer it), and no TypeScript declaration
-  files.
-- **no released FHT or native FHGM implementation.** This build retains historical drafts; the V7 lane recognises pinned bytes
-  behind an explicit caller decision and warns on every record, which rule V7 calls
+- **no parent-link verification by default.** A record's parent checksum is
+  metadata this library reports without recomputing. C3 recomputation runs in
+  JavaScript, through `verifyParentLinks` or the FHT lane, only against parent bytes
+  the caller hands over, and an unsupplied parent leaves the link `unchecked` - never
+  `verified`. It was not moved to the engine: on 1 of the 20 parent-link cases the
+  engine's verdict differs (it reads a draft-citing parent as FHR).
+- **no gzip writing, no browser, Deno or Bun build** (the engine module is read
+  with `node:fs` and `digest` uses `node:crypto`), no synchronous API, and no
+  TypeScript declaration files.
+- **no native FHGM implementation.** Released FHT is read by the engine; FHGM is
+  read only by the JavaScript V7 lane, which recognises pinned draft bytes behind an
+  explicit caller decision and warns on every record, which rule V7 calls
   recognition rather than adoption.
 - **no release of this library.** No npm publication, no tag, no DOI, and
   `package.json` says `0.0.0`.
@@ -336,13 +370,13 @@ its exact commits and digests remain recorded above and in `drafts/provenance.js
 
 | Path | What it holds |
 | --- | --- |
-| `src/` | the library: `lines.js` (R1, R6, R7, R10, G1 block scan), `checksum.js` (R2-R5), `yaml.js` (R8, R12, R13, limits), `scalars.js` (the two YAML dialect tables), `types.js` (the five-type registry), `selection.js` (V1-V7), `drafts.js` (the V7 pin), `validate.js` (contract validation, format assertion, R14), `fhgm.js` (B1, K1, K2, K3, K5, K6), `parent-links.js` (C3), `serializations.js` (what is scored and what is declared not-run), `reader.js` (orchestration, strip) |
+| `src/` | the library: `engine.js` (loads and checks the pinned engine), `reader.js` (the engine-backed API), `js-reader.js` (the JavaScript reader: the V7 lane and the differential reference), `lines.js` (R1, R6, R7, R10, G1 block scan), `checksum.js` (R2-R5), `yaml.js` (R8, R12, R13, limits), `scalars.js` (the two YAML dialect tables), `types.js` (the five-type registry), `selection.js` (V1-V7), `drafts.js` (the V7 pin), `validate.js` (contract validation, format assertion, R14), `fhgm.js` (B1, K1, K2, K3, K5, K6), `parent-links.js` (C3), `serializations.js` (what is scored and what is declared not-run) |
 | `schemas/` | vendored released contract copies plus `provenance.json` (source tag, commit, SHA-256 per file) |
 | `drafts/` | the rule-V7 draft contracts, pinned by commit and SHA-256 in their own `provenance.json`; released-contract-only is `schemas/`, and that split is the point |
 | `conformance/` | vendored shared vectors plus `provenance.json` (source commit, per-file digests) |
 | `examples/` | vendored shared minimal examples used as valid fixtures |
-| `scripts/` | `run-conformance.mjs`, `check-test-report.mjs` (the accounting guard), `make-matrix.mjs`, `golden-default-off.mjs`, `check-vendoring.mjs`, `check-docs.mjs`, `check-license.mjs`, `capability/` (the dependency study, the differential checks against the toolkit and the draft-lane runner), `ci/` (`draft-pins.mjs`: pinned contract bytes against a checkout at that commit; `suite-pin.mjs`: the pinned development suite against a checkout at the suite commit; `draft-pin-freshness.mjs`: pinned digests against the owning repository's live default branch, advisory and non-gating) |
-| `test/` | unit tests, the vector-driven acceptance test, the default-gate golden and the workflow guard |
+| `scripts/` | `run-conformance.mjs`, `check-test-report.mjs` (the accounting guard), `check-engine-pin.mjs`, `engine-differential.mjs`, `make-matrix.mjs`, `golden-default-off.mjs`, `check-vendoring.mjs`, `check-docs.mjs`, `check-license.mjs`, `capability/` (the dependency study, the differential checks against the toolkit and the draft-lane runner), `ci/` (`engine-provenance.mjs`: the pinned engine's tag, commit and npm tarball; `draft-pins.mjs`: pinned contract bytes against a checkout at that commit; `suite-pin.mjs`: the pinned development suite against a checkout at the suite commit; `draft-pin-freshness.mjs`: pinned digests against the owning repository's live default branch, advisory and non-gating) |
+| `test/` | unit tests, the vector-driven acceptance test, the default-gate goldens (engine and JavaScript reference), the declared engine differences and the workflow guard |
 | `testutil/` | test fixture builders, kept out of `test/` because `node --test` treats every file under `test/` as a test file |
 | `docs/` | `MATRIX.md` (the generated capability matrix), `CAPABILITY.md` (dependency and dialect findings), `CONFORMANCE.md` (vector results and boundaries), `USAGE.md` (recipes and the warning taxonomy) |
 | `skills/` | a skill for coding agents working with this library |
@@ -359,13 +393,16 @@ were distributed under, and a file's modification date does not settle its parts
 This repository holds no historical USDA-ARS material today; the terms are stated
 so that an import cannot silently drop them. The vendored contract copies keep the
 licensing of the specification repository, recorded per file in
-`schemas/provenance.json`. Runtime dependencies (`ajv`, `ajv-formats`, `js-yaml`)
-are MIT and are distributed as separate modules.
+`schemas/provenance.json`. Runtime dependencies are distributed as separate
+modules: `@fair-bioheaders/core` is MPL-2.0 and ships its own third-party notices
+(`THIRD-PARTY-LICENSES.yaml` and supplements), and `ajv`, `ajv-formats` and
+`js-yaml` (used by the V7 lane and the reference) are MIT; `npm run check:license`
+checks each installed licence and notice file.
 
 ## Citing
 
 The specification is what should be cited, at a version:
-FAIR-bioHeaders-Specification v0.6.0, and the 2024 FHR paper
+FAIR-bioHeaders-Specification v0.8.0, and the 2024 FHR paper
 [doi:10.1093/bib/bbae122](https://doi.org/10.1093/bib/bbae122). This library has
 no release, no DOI and no citation record of its own yet; see
 [FHR-Citation](https://github.com/FAIR-bioHeaders/FHR-Citation) for the family's

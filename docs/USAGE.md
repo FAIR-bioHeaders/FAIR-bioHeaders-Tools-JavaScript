@@ -1,77 +1,109 @@
 # Using this library
 
 Everything below was run against the tree as committed; the outputs are real.
+Every function that reads or strips a file is asynchronous: the checks run in the
+shared engine, `@fair-bioheaders/core` (WebAssembly), which is loaded on the first
+call and reused.
 
 ## Reading and checking a file
 
 ```js
 import { inspectFile } from 'fair-bioheaders';
 
-const reading = inspectFile('genome.fhr.fasta');
+const reading = await inspectFile('genome.fhr.fasta');
 
-reading.valid;            // true or false — nothing throws for a bad file
-reading.errors;           // ['checksum mismatch: … (R3, R4)', …]
-reading.warnings;         // ['R14 warning: metadata.relatedLink[1] is "javascript:…"', …]
+reading.outcome;          // 'valid' | 'invalid' | 'unsupported' (V4) | 'limit'
+reading.valid;            // outcome === 'valid' — nothing rejects for a bad file
+reading.errors;           // ['R3.checksum-mismatch: Checksum verification failed', …]
+reading.warnings;         // ["R14.link-scheme: relatedLink[1] uses the URI scheme 'javascript'; …", …]
+reading.diagnostics;      // the same findings, structured: severity, code, rule, layer, message, headerLine, byteOffset, jsonPointer
 reading.metadata;         // the header block as a plain object
-reading.checksum;         // { stated, computed, matches }
-reading.schema;           // { type: 'FHR', release: 'v0.6.0', schemaVersion: '2.1', rule: 'V3' }
+reading.checksum;         // { stated, computed, matches, coveredBytes }
+reading.selection;        // { type: 'FHR', release: 'v0.8.0', rule: 'V3', schemaFile: 'fhr-2.1.json', schemaSha256, draft: false }
 reading.container;        // 'fasta'
+reading.engine;           // { version: '0.9.0', wasmInterface: '0.10', bundleId: 'fhb-e4069b5663d5922e', specCommit: '72cb46b9…', … }
+reading.backend;          // 'engine'
 ```
 
 The container is taken from the extension (`.fasta`, `.fa`, `.fna`, `.faa`,
 `.fas` → `fasta`; `.gfa` → `gfa`; `.gff3`, `.gff` → `gff3`, with `.gz`/`.bgz`
 transport removed first). `inspectFile` takes the same options as `inspectBytes`
-(`drafts`, `fhgm`, `parents`). Pass it explicitly when the name says nothing:
+(`container`, and for the V7 lane `drafts`, `fhgm`, `parents`). Pass the container
+explicitly when the name says nothing:
 
 ```js
 import { readFileSync } from 'node:fs';
 import { inspectBytes } from 'fair-bioheaders';
 
-const reading = inspectBytes(new Uint8Array(readFileSync('stdin-copy')), { container: 'gfa' });
+const reading = await inspectBytes(new Uint8Array(readFileSync('stdin-copy')), { container: 'gfa' });
+```
+
+A release this build has no contract for is `outcome: 'unsupported'`, with no
+selection and an error naming what is available — the record is never checked
+against a different contract (V4):
+
+```text
+V4.unsupported-version: unsupported schema version: 'https://w3id.org/fair-bioheaders/fhr/v9.9.9' (this tool has FHR schemas for main (v0.8.0), v0.3.0, v0.3.1, v0.4.0, v0.4.1, v0.4.2, v0.5.0, v0.6.0, v0.6.1, v0.7.0, v0.8.0)
 ```
 
 ## Large files and streams
 
-Every reader makes one pass and keeps only the header lines, so memory does not
-grow with the file. (The FHGM draft lane on a GFF3 file also keeps the feature
-index its K4 check resolves against; FASTA and GFA bodies are never indexed,
-even with `{ drafts: true }`.) `inspectFile` reads a plain file in 1 MiB chunks and has no
-size limit; files over 2 GiB are read like any other. Gzip/BGZF input is
-decompressed in memory by the sync readers, up to `maxDecompressedBytes`
-(1 GiB by default); beyond that the reading carries a `limits` error. To read
-compressed input of any size, use the streaming readers:
+The engine makes one pass and keeps only the header lines, so memory does not grow
+with the file. `inspectFile` streams a file in 1 MiB chunks and has no size limit;
+files over 2 GiB are read like any other. gzip and BGZF input is decompressed by the
+engine as it streams. (The FHGM draft lane on a GFF3 file also keeps the feature
+index its K4 check resolves against; FASTA and GFA bodies are never indexed, even
+with `{ drafts: true }`.)
 
 ```js
-import { createReadStream } from 'node:fs';
-import { inspectFileAsync, inspectStream, stripFileTo } from 'fair-bioheaders';
+import { inspectFile, inspectStream, stripFileTo } from 'fair-bioheaders';
 
-const reading = await inspectFileAsync('genome.fhr.fa.gz');                  // name gives the container
+const reading = await inspectFile('genome.fhr.fa.gz');                       // name gives the container
 const fromStdin = await inspectStream(process.stdin, { container: 'fasta' }); // any async iterable of bytes
 await stripFileTo('genome.fhr.fa.gz', 'genome.fa');                          // written uncompressed, atomically
 ```
 
-A streaming reading is the reading `inspectBytes` gives for the same bytes,
-including which finding comes first. `stripFileTo` writes to a temporary file
-beside the output and renames it into place only after the whole input is
-read and its header structure accepted, so a refused input leaves no file behind.
+A streaming reading equals the reading `inspectBytes` gives for the same bytes, in
+whatever chunks they arrive (the differential checks 1-, 7- and 4096-byte chunks
+on every input). `stripFileTo` writes to a temporary `.partial` file beside the
+output and renames it into place only after the whole input is stripped, so a
+refused input leaves no file behind.
 
-`gfa` means "a GFA file with an FHR header". FHR and FHP share the FASTA
-container, so `container: 'fasta'` covers both and the record's own `schema` URL
-decides which contract it is checked against — that is rule P2, and it is why a
+`gfa` means "a GFA file with an FHR header". FHR, FHP and FHT share the FASTA
+container, so `container: 'fasta'` covers all three and the record's own `schema`
+URL decides which contract it is checked against — that is rule P2, and it is why a
 protein file citing `fhr.json` fails as FHR rather than being relabelled.
+
+## Checking a metadata document
+
+`validateMetadata` selects and validates a metadata record with no data file: a
+JSON or YAML text, its bytes, or an object. There is no checksum to check.
+
+```js
+import { readFileSync } from 'node:fs';
+import { validateMetadata } from 'fair-bioheaders';
+
+const result = await validateMetadata(JSON.parse(readFileSync('examples/minimal.fhr.json', 'utf8')));
+result.outcome;    // 'valid'
+result.container;  // 'metadata-json'
+result.selection;  // { type: 'FHR', release: 'v0.6.0', rule: 'V3', schemaFile: 'fhr-2.1.json', … }
+result.checksum;   // null
+await validateMetadata(yamlText, { format: 'yaml' });
+```
 
 ## What `warnings` holds, and why it is not `errors`
 
-Four things a conforming validator must report without rejecting the file:
+Things a conforming validator must report without rejecting the file. Each entry is
+`code: message`; the same finding is in `diagnostics` with its rule and position.
 
 | Warning | Why it is a warning |
 | --- | --- |
-| `R11 warning: …` | a raw `>` or `@` in a FASTA header line. kseq-based readers (BWA, minimap2, seqtk, `samtools dict`) start a record there. The file stays valid; writers escape it as `\x3E`/`\x40` |
-| `R14 warning: …` | a `format: uri` value whose scheme is not `http`, `https`, `ftp`, `urn:`, `doi:` or `info:`. Rejecting it would invalidate records the released schemas accept, so it waits for the next major `schemaVersion` |
-| `precision warning: …` | an integer beyond 2^53-1, which a JavaScript number cannot hold exactly. Python and Java readers keep the exact value; this build says so out loud instead of being quietly wrong |
-| `FHR: warning: schemaVersion 1 via the raw-main schema URL is read as FHR 1 (v0.3.1); …` | the V6 compatibility path: deprecated, not invalid |
-| `<TYPE>: warning: schema … is an unreleased draft (commit …, sha256 … of those bytes); read against that pinned draft, not a released schema` | the V7 lane: the record was read against a pinned draft, and the result is not a released-contract result |
-| `derivedFrom[i]: unchecked - the parent file was not supplied (rule C3)` | an FHT draft parent link nobody recomputed; the record stays valid and the link is not called verified |
+| `R11.record-marker: …` | a raw `>` or `@` in a FASTA header line. kseq-based readers (BWA, minimap2, seqtk, `samtools dict`) start a record there. The file stays valid; writers escape it as `\x3E`/`\x40` |
+| `R14.link-scheme: …` | a `format: uri` value whose scheme is not `http`, `https`, `ftp`, `urn:`, `doi:` or `info:`. Rejecting it would invalidate records the released schemas accept, so it waits for the next major `schemaVersion` |
+| `PRECISION.integer: …` | an integer beyond 2^53-1: the engine reads it exactly (`reading.json`), but `reading.metadata` holds a JavaScript number, so the reader says so (rule R13, with the JSON pointer) instead of being quietly wrong |
+| `V6.fhr1-citation: schemaVersion 1 via the raw-main schema URL is read as FHR 1 (v0.3.1); …` | the V6 compatibility path: deprecated, not invalid |
+| `<TYPE>: warning: schema … is an unreleased draft (commit …, sha256 … of those bytes); read against that pinned draft, not a released schema` | the V7 lane (JavaScript): the record was read against a pinned draft, and the result is not a released-contract result |
+| `derivedFrom[i]: unchecked - the parent file was not supplied (rule C3)` | an FHT draft parent link nobody recomputed (V7 lane); the record stays valid and the link is not called verified |
 
 Plus the non-empty-required warnings of
 [`docs/SCHEMA-VERSIONS.md`](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Specification/blob/main/docs/SCHEMA-VERSIONS.md):
@@ -81,50 +113,29 @@ schema-valid and does not describe the data, so validators warn.
 
 ## Checking only the checksum
 
-```js
-import { readFileSync } from 'node:fs';
-import { computeChecksum } from 'fair-bioheaders';
+The reading's `checksum` block is the R2-R5 result: `stated` and `computed` (base64
+SHA-512/256), `matches`, and `coveredBytes`, the number of bytes R3 says are hashed
+(everything but the checksum line). `diagnostics` name the line when the checksum
+line itself is wrong (R2, R5). `digest(bytes)` gives the base64 SHA-512/256 of any
+byte string, if you want the primitive directly.
 
-const bytes = new Uint8Array(readFileSync('genome.fhr.fasta'));
-const { stated, computed, covered, candidate } = computeChecksum(bytes, 'fasta');
+## Which contract was selected
 
-stated === computed;   // the file's own integrity claim
-covered.length;        // what R3 says is hashed: everything but the checksum line
-candidate.line;        // which line that was, if you need to report it
-```
-
-`computeChecksum` throws a `HeaderError` naming the rule (R2, R5) when the header
-block has no single root-level checksum line, or the line holds anything else.
-`digest(bytes)` gives the base64 SHA-512/256 of any byte string, if you want the
-primitive directly.
-
-## Selecting a contract yourself
-
-```js
-import { selectSchema, validateRecord, describeSupport, CURRENT_RELEASE } from 'fair-bioheaders';
-
-const selection = selectSchema(record);      // { type, release, rule } or throws V4
-validateRecord(record, selection);           // { valid, errors, warnings, schema }
-CURRENT_RELEASE;                             // 'v0.6.0'
-describeSupport('FHP');                      // 'main (v0.6.0), v0.4.0, v0.4.1, v0.4.2, v0.5.0, v0.6.0'
-```
-
-`selectSchema(record)` reads only the record's `schema` value and matches it exactly,
-under either spelling of the specification repository's name; `selectSchema(record,
-{drafts: [...]})` additionally recognises the pinned draft citations. A release this
-build does not have throws a `HeaderError` with `result: 'unsupported-version'`
-whose message names the value and lists what is available; the record is never
-checked against a different contract. Use `selectSchema()` and then
-`validateRecord()` rather than picking a schema yourself — a record's
-`schemaVersion` is part of the selection (V6), not just its URL.
+Selection (V1-V6) is the engine's, by the record's own `schema` value matched
+exactly; `reading.selection` names the type, the release, the rule that decided,
+and the bundled schema file and its SHA-256. Released types and releases are in
+`schemas/provenance.json`; the engine bundles the same v0.8.0 contracts
+(`reading.engine.bundleId`). Rule V7 is not part of default selection: see the
+draft lane below.
 
 ## Stripping
 
 ```js
-import { writeFileSync } from 'node:fs';
-import { stripFile } from 'fair-bioheaders';
+import { writeFile } from 'node:fs/promises';
+import { stripFile, stripFileTo } from 'fair-bioheaders';
 
-writeFileSync('genome.plain.fasta', stripFile('genome.fhr.fasta'));
+await writeFile('genome.plain.fasta', await stripFile('genome.fhr.fasta'));
+await stripFileTo('genome.fhr.fasta', 'genome.plain.fasta');   // the same, streamed
 ```
 
 Every `;~`/`#~` line of the leading header block goes, with its terminator.
@@ -136,19 +147,28 @@ STAR index builders, Biopython's default `fasta` format) needs exactly this; in
 Biopython the alternative is `SeqIO.parse(path, "fasta-pearson")`.
 
 Stripping needs no contract, so it works on a file citing a release this build
-does not bundle — but it still refuses a header block that violates R2, R5, R6,
-R7, R10 or G1, because "remove whatever looks like a header" on a malformed file
-is how data gets lost.
+does not bundle. It follows the engine (decision OD-5 of 2026-12-15): a header
+block with a missing, duplicated or malformed checksum line is still stripped,
+while a block the engine cannot delimit safely is refused with a `StripRejected`
+carrying the engine's diagnostic — for example a header line after sequence data:
+
+```text
+StripRejected: strip refused (R10.late-header): FHR header line after sequence data at line 3
+```
+
+or a GFF3 file whose first line is not a valid `##gff-version 3` (G1).
 
 ## The rule-V7 draft lane
 
-This library reads historical FHT/FHGM draft pins, with no registry row or released
-contract claim for either addition here. Upstream publication does not adopt those
-new contracts into this build. The lane below is the one way
-this library recognises them, and it is a caller decision.
+Released FHT is read by the engine like the other released types. This library
+also keeps historical FHT/FHGM draft pins, with no registry row or released contract
+claim for either pin. The lane below is the one way this library recognises them,
+it runs in JavaScript (`src/js-reader.js`), and it is a caller decision: a reading
+taken through it has `backend: 'javascript-v7-lane'`, `engine: null` and
+`json: null`.
 
 ```js
-import { inspectFile, inspectBytes, draftSupport, draftSuitePin, verifyDraftBytes, checkFhgmModels, verifyParentLinks } from 'fair-bioheaders';
+import { inspectFile, draftSupport, draftSuitePin, verifyParentLinks } from 'fair-bioheaders';
 
 draftSupport();
 // [{ type: 'FHT', citation: '…/FHT-Specification/main/fht.json', commit: 'eb6c36d3…', sha256: 'b62c4e22…', status: 'draft' }, …]
@@ -170,8 +190,8 @@ draftSuitePin('FHGM');
 //   sha256: 'd42b6211…', bytes: 113389, vectors: 92,
 //   rules: ['B1', 'K1', 'K2', 'K3', 'K4', 'K5', 'K6'] }
 
-const reading = inspectFile('rna.fht.fasta', { drafts: ['FHT'] });
-reading.schema;  // { type: 'FHT', release: null, schemaVersion: null, rule: 'V7' }
+const reading = await inspectFile('rna.fht.fasta', { drafts: ['FHT'] });
+reading.selection; // { type: 'FHT', release: null, rule: 'V7', schemaVersion: null, schemaFile: null, schemaSha256: null, draft: true }
 reading.warnings // ['FHT: warning: schema … is an unreleased draft (commit …, sha256 … of those bytes); read against that pinned draft, not a released schema']
 
 // C3, only with parents you hand over: nothing here goes looking for a file.
@@ -181,7 +201,7 @@ verifyParentLinks(reading.metadata, {
 }); // links[i].verdict is 'checked-pass' | 'checked-fail' | 'unchecked'
 
 // FHGM: not a header type. The file stays a released FHGFF3 file.
-const annotation = inspectFile('models.fhgff3.gff3', { drafts: ['FHGM'] });
+const annotation = await inspectFile('models.fhgff3.gff3', { drafts: ['FHGM'] });
 annotation.valid;      // the released FHGFF3 result — no draft verdict touches it
 annotation.fhgm.valid; // the draft verdict on x-fhgm-models
 annotation.fhgm.rules; // { B1, K1, K2, K3, K4: 'pass'|'reject'|'not-checked'|'unchecked', K5, K6 }
@@ -189,8 +209,8 @@ annotation.fhgm.rules; // { B1, K1, K2, K3, K4: 'pass'|'reject'|'not-checked'|'u
 
 What the lane will not do:
 
-- **open itself.** With no `drafts` option, a draft citation is "any other value"
-  under V5 and is read as FHR, exactly as it was before the lane existed.
+- **open itself.** With no `drafts` option (or `drafts: []`), the engine reads the
+  file and a draft citation is "any other value" under V5, read as FHR.
   `{drafts: true}` means "every draft this build pins", and `{drafts: ['FHX']}` is
   an error rather than a no-op — a caller that asked for a lane it did not get must
   hear about it.
@@ -242,7 +262,7 @@ so it answers `unchecked` with that ambiguity stated — never a silence that
 reads as absence, and never a rejection that reads as a counted miss (#21).
 
 To run the owning repositories' development suites through the lane - separate,
-labelled draft evidence, never counted with the shared 291:
+labelled draft evidence, never counted with the shared 319:
 
 ```sh
 node scripts/capability/draft-vectors.mjs --fht ../FHT-Specification --fhgm ../FHGM-Specification
@@ -291,9 +311,10 @@ To see what the default (lane-off) behaviour is, and to prove a lane change did 
 move it:
 
 ```sh
-node scripts/golden-default-off.mjs print   # recomputes the aggregate digest
-npm run test                                # test/default-gate.test.mjs compares it to the golden
+node scripts/golden-default-off.mjs print   # recomputes both aggregate digests (engine, JavaScript reference)
+npm run test                                # test/default-gate.test.mjs compares them to the goldens
+node scripts/engine-differential.mjs        # the engine against the JavaScript reference, every difference declared
 ```
 
-Regenerating the golden (`... write`) is a change to default behaviour: say so in the
-PR, with the reason.
+Regenerating the goldens (`... write`) is a change to default behaviour: do it in its
+own commit, and say so in the PR, with the reason.

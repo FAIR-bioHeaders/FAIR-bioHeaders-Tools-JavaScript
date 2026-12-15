@@ -4,7 +4,7 @@ Local candidate for [FAIR-bioHeaders-Tools-JavaScript#32](https://github.com/FAI
 
 ## Scope and boundaries
 
-- JavaScript remains independent of the Rust core. The runtime image contains no Rust, Cargo, Python, or Python-wrapper runtime.
+- The package's rule engine is the shared FAIR-bioHeaders-Tools Rust core compiled to WebAssembly, installed from npm as the exact-pinned `@fair-bioheaders/core` (spec 001). It is a `.wasm` module run by Node; the runtime image contains no Rust, Cargo, Python, or Python-wrapper runtime.
 - The package is a library; it provides no CLI. The default container command reports the installed package identity only.
 - The image installs the actual `fair-bioheaders` npm package tarball (`npm pack` output) with production dependencies and the package's required schema/resource/license files.
 - Build/test tooling is separated from runtime. The final runtime image contains Node.js, required Alpine runtime libraries, and the installed package; it does not contain npm/corepack/yarn, build caches, or source checkout files.
@@ -34,7 +34,7 @@ The build has separate stages:
 
 1. `build` - installs lockfile dependencies and runs `npm pack --ignore-scripts`.
 2. `install` - runs `npm ci --omit=dev --ignore-scripts` from the reviewed `package-lock.json`, then installs the actual packed package into `node_modules/fair-bioheaders` without re-resolving transitive dependencies.
-3. `test` - verifies installed production dependency identity against `package-lock.json`, then runs exact-name smoke checks against the installed package outside the source checkout.
+3. `test` - verifies installed production dependency identity against `package-lock.json`, checks the installed engine against `.github/engine-pin.json` (`scripts/check-engine-pin.mjs --installed`: npm version and integrity, Wasm interface, engine and ABI version, `.wasm` SHA-256, bundled Specification commit), then runs exact-name smoke checks against the installed package outside the source checkout.
 4. `runtime` - depends on `test` and copies only the tested Node binary, installed package, and lock metadata into a clean Alpine runtime with `libstdc++`/`libgcc`.
 
 Build fails if the smoke-test guard fails.
@@ -49,9 +49,9 @@ The container smoke tests import from `fair-bioheaders` (bare package specifier)
 
 Required smoke checks:
 
-- **Bytes/checksum**: `inspectBytes` accepts a self-consistent FHR fixture and reports matching checksum/release; `stripBytes` preserves exact payload bytes.
-- **Structured errors**: tampered bytes return `valid === false`, an `errors` array with a checksum mismatch, and checksum fields, without throwing.
-- **Bundle provenance/resources**: installed package includes `LICENSE`, `package.json`, `schemas/provenance.json`, `drafts/provenance.json`, `conformance/provenance.json`; provenance objects include expected current release/types and manifest fields.
+- **Bytes/checksum**: `await inspectBytes` accepts a self-consistent FHR fixture (its checksum is the one the engine computes) and reports `backend: 'engine'`, a matching checksum and the current release; `await stripBytes` preserves exact payload bytes.
+- **Structured errors**: tampered bytes resolve to `valid === false`, `outcome: 'invalid'`, an `errors` array naming the checksum, and checksum fields, without rejecting.
+- **Bundle provenance/resources**: installed package includes `LICENSE`, `package.json`, `schemas/provenance.json`, `drafts/provenance.json`, `conformance/provenance.json`; provenance objects include expected current release/types and manifest fields; `load()` resolves to the pinned engine identity (`ENGINE_PIN`) and the installed `@fair-bioheaders/core` is the pinned version.
 - **Guard negative controls** (repo test `test/container-smoke-guard.test.mjs`): missing required check, empty test file, skipped required check, failed required check, and unexpected replacement tests with matching count are rejected.
 
 To run the smoke tests against the built runtime image:
@@ -84,7 +84,7 @@ conformance-ok
 
 ## Size and layer evidence (arm64 local build)
 
-Measured on 2026-12-01 from a local Docker build on an `arm64` host. These are local artifact measurements, not published image sizes.
+Measured on 2026-12-01 from a local Docker build on an `arm64` host, before spec 001 added the engine (`fhcore.wasm` is 5,147,444 bytes), so the installed package layer is now larger; not re-measured. These are local artifact measurements, not published image sizes. On 2026-12-15 a local `linux/amd64` build of the spec 001 tree passed the test stage (installed lock: 9 production packages; engine pin verified; 4 of 4 smoke checks).
 
 | Measurement | Value |
 | --- | --- |
@@ -111,7 +111,7 @@ Support is claimed only for architectures actually executed: **linux/arm64** (lo
 
 - No image push, registry publication, npm release, GitHub Release, or deployment.
 - No CLI (package does not provide one).
-- No Rust-derived runtime or cross-language wrapper behavior.
+- No Rust toolchain or cross-language wrapper behavior; the engine is the pinned WebAssembly module run by Node.
 - No change to FH semantics, frozen contracts, package versions, or supported pins.
 - No other-architecture runtime evidence beyond what is explicitly executed and recorded.
 
