@@ -165,9 +165,11 @@ async function start() {
  */
 function instance() {
   if (pending === null) {
-    pending = start();
-    pending.catch(() => {
-      pending = null;
+    const current = start();
+    pending = current;
+    // Forget only this load: a newer one may have replaced it meanwhile.
+    current.catch(() => {
+      if (pending === current) pending = null;
     });
   }
   return pending;

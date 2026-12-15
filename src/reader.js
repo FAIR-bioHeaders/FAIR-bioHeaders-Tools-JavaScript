@@ -25,7 +25,7 @@
  * @module reader
  */
 
-import { createReadStream } from 'node:fs';
+import { randomUUID } from 'node:crypto';
 import { open as openFile, rename, rm } from 'node:fs/promises';
 
 import { FhStripRejected } from '@fair-bioheaders/core';
@@ -42,6 +42,23 @@ export const CONTAINERS = Object.freeze(['fasta', 'gfa', 'gff3']);
 
 /** Bytes read from disk at a time by the file functions. */
 const CHUNK = 1 << 20;
+
+/**
+ * Open `path` for reading as a stream of 1 MiB chunks. The file is opened first,
+ * so a missing or unreadable file rejects here rather than as an `'error'` event
+ * nobody listens to yet (the engine may still be loading). The stream's later
+ * errors reach the consumer through its async iterator; the listener added here
+ * only keeps an error emitted before iteration starts from becoming uncaught.
+ *
+ * @param {string} path
+ * @returns {Promise<import('node:fs').ReadStream>}
+ */
+async function openInput(path) {
+  const handle = await openFile(path, 'r');
+  const stream = handle.createReadStream({ highWaterMark: CHUNK });
+  stream.on('error', () => {});
+  return stream;
+}
 
 /**
  * A header block the engine's strip refused. It is a `HeaderError`, so code that
@@ -119,11 +136,15 @@ function laneOpen(options) {
  * no such diagnostic and `JSON.parse` rounds silently, so the wrapper reads the
  * number tokens of the `metadata` member itself.
  *
+ * Each finding carries the member path as segments (object keys as strings,
+ * array indices as numbers), a readable `path` and the RFC 6901 `pointer` built
+ * from the segments, so a key holding `.`, `[0]`, `/` or `~` is not misread.
+ *
  * @param {string} text the engine's result JSON
- * @returns {Array<{path: string, digits: string}>}
+ * @returns {Array<{segments: Array<string|number>, path: string, pointer: string, digits: string}>}
  */
 export function inexactIntegers(text) {
-  /** @type {Array<{path: string, digits: string}>} */
+  /** @type {Array<{segments: Array<string|number>, path: string, pointer: string, digits: string}>} */
   const found = [];
   let at = 0;
   const space = () => {
@@ -136,7 +157,7 @@ export function inexactIntegers(text) {
     at += 1;
     return JSON.parse(text.slice(start, at));
   };
-  /** @param {string[]} path @param {boolean} inMetadata */
+  /** @param {Array<string|number>} path @param {boolean} inMetadata */
   const value = (path, inMetadata) => {
     space();
     const c = text[at];
@@ -170,7 +191,7 @@ export function inexactIntegers(text) {
         return;
       }
       for (let index = 0; ; index += 1) {
-        value([...path, `[${index}]`], inMetadata);
+        value([...path, index], inMetadata);
         space();
         if (text[at] === ',') at += 1;
         else {
@@ -187,7 +208,13 @@ export function inexactIntegers(text) {
     if (match === null) throw new Error(`unexpected character ${JSON.stringify(c)} at ${at} in the engine result`);
     at += match[0].length;
     if (inMetadata && match[1] === undefined && match[2] === undefined && match[3] === undefined && !Number.isSafeInteger(Number(match[0]))) {
-      found.push({ path: path.slice(1).join('.').replace(/\.\[/g, '['), digits: match[0] });
+      const segments = path.slice(1);
+      found.push({
+        segments,
+        path: segments.map((s, i) => (typeof s === 'number' ? `[${s}]` : i === 0 ? s : `.${s}`)).join(''),
+        pointer: segments.map((s) => `/${String(s).replace(/~/g, '~0').replace(/\//g, '~1')}`).join(''),
+        digits: match[0],
+      });
     }
   };
   value([], false);
@@ -213,7 +240,7 @@ function readingFromReport(report, identity) {
     jsonPointer: d.json_pointer,
   }));
   if (report.metadata !== null && report.metadata !== undefined) {
-    for (const { path, digits } of inexactIntegers(report.json)) {
+    for (const { path, pointer, digits } of inexactIntegers(report.json)) {
       diagnostics.push({
         severity: 'warning',
         code: 'PRECISION.integer',
@@ -223,7 +250,7 @@ function readingFromReport(report, identity) {
         headerLine: null,
         byteOffset: null,
         byteLength: null,
-        jsonPointer: `/${path.replace(/\[(\d+)\]/g, '.$1').split('.').map((part) => part.replace(/~/g, '~0').replace(/\//g, '~1')).join('/')}`,
+        jsonPointer: pointer,
       });
     }
   }
@@ -364,7 +391,7 @@ export async function inspectFile(path, options = {}) {
   const merged = { ...options, name: path };
   const container = containerFor('inspectFile', merged);
   if (laneOpen(merged)) return readingFromLane(await js.inspectFileAsync(path, { ...merged, container }));
-  const stream = createReadStream(path, { highWaterMark: CHUNK });
+  const stream = await openInput(path);
   try {
     return await inspectStream(stream, { container });
   } finally {
@@ -421,7 +448,7 @@ export async function stripFile(path, options = {}) {
   const container = containerFor('stripFile', { ...options, name: path });
   /** @type {Uint8Array[]} */
   const pieces = [];
-  const stream = createReadStream(path, { highWaterMark: CHUNK });
+  const stream = await openInput(path);
   try {
     await withEngine((engine) => engine.stripChunks(stream, (piece) => void pieces.push(piece), { container }));
   } catch (error) {
@@ -449,10 +476,19 @@ export async function stripFile(path, options = {}) {
  */
 export async function stripFileTo(input, output, options = {}) {
   const container = containerFor('stripFileTo', { ...options, name: input });
-  const temporary = `${output}.${process.pid}.${Date.now()}.partial`;
-  const handle = await openFile(temporary, 'wx');
+  // The input is opened before the temporary file exists, so an unreadable input
+  // leaves nothing behind; the random part keeps two calls apart within one
+  // millisecond.
+  const stream = await openInput(input);
+  const temporary = `${output}.${process.pid}.${randomUUID()}.partial`;
+  let handle;
+  try {
+    handle = await openFile(temporary, 'wx');
+  } catch (error) {
+    stream.destroy();
+    throw error;
+  }
   let bytesWritten = 0;
-  const stream = createReadStream(input, { highWaterMark: CHUNK });
   try {
     await withEngine((engine) =>
       engine.stripChunks(
