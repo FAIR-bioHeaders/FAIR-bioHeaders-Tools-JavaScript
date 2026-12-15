@@ -39,7 +39,11 @@
  * independently of both readers (`oracle()`): the stripped bytes as the input
  * minus its leading header block, the SHA-512/256 of every byte but the single
  * checksum line, the header block parsed by `js-yaml` directly, the selection
- * read off that parse, and the manifest's expected verdict.
+ * read off that parse's citation and the vendored registry, and the manifest's
+ * expected verdict. Where the citation is not a w3id URL the oracle can resolve
+ * against `schemas/provenance.json` on its own, it says so (`selection: 'none'`
+ * with a reason) instead of borrowing the reference's selection, and the class
+ * condition falls back to the engine agreeing with the manifest.
  *
  *     node scripts/engine-differential.mjs            # summary, exit 1 on any problem
  *     node scripts/engine-differential.mjs --json out.json
@@ -116,18 +120,7 @@ export function oracle(raw, container) {
   } catch {
     metadata = undefined;
   }
-  let selection;
-  const cited = typeof metadata?.schema === 'string' ? /^https:\/\/w3id\.org\/fair-bioheaders\/(fhr|fhp|fhgff3|fht)\/(v\d+\.\d+\.\d+)$/.exec(metadata.schema) : null;
-  if (cited !== null && REGISTRY.releases[cited[2]]?.[cited[1].toUpperCase()] !== undefined) {
-    selection = { type: cited[1].toUpperCase(), release: cited[2], rule: 'V3' };
-  } else if (metadata !== undefined && metadata !== null && typeof metadata === 'object') {
-    try {
-      const s = selectSchema(metadata);
-      selection = { type: s.type, release: s.release, rule: s.rule };
-    } catch {
-      selection = undefined;
-    }
-  }
+  const { selection, selectionReason } = expectedSelection(metadata);
   return {
     strip: sha256(Buffer.concat(kept)),
     checksumLines: checksumLines.length,
@@ -135,7 +128,29 @@ export function oracle(raw, container) {
     computed: only === null ? null : createHash('sha512-256').update(covered).digest('base64'),
     metadata,
     selection,
+    selectionReason,
   };
+}
+
+/**
+ * The selection a record's citation implies, from the citation and the vendored
+ * registry alone: a w3id URL of a type the release lists selects that contract
+ * (V3); a w3id URL of a type the release does not list, or of a release the
+ * registry does not have, selects nothing (V4, unsupported). Anything else (raw
+ * GitHub URLs, the FHR 1 path, V5's "any other value") is not derived here, and
+ * the answer is `'none'` with the reason, never the reference's own selection.
+ *
+ * @param {unknown} metadata
+ * @returns {{selection: {type: string, release: string, rule: string}|null|'none', selectionReason: string|null}}
+ */
+export function expectedSelection(metadata) {
+  const schema = metadata !== null && typeof metadata === 'object' ? /** @type {Record<string, unknown>} */ (metadata).schema : undefined;
+  if (typeof schema !== 'string') return { selection: 'none', selectionReason: 'the header block has no schema string the oracle could read' };
+  const cited = /^https:\/\/w3id\.org\/fair-bioheaders\/(fhr|fhp|fhgff3|fht)\/(v\d+\.\d+\.\d+)$/.exec(schema);
+  if (cited === null) return { selection: 'none', selectionReason: `${schema} is not a w3id release URL; its selection (V1, V2, V5 or V6) is not derived independently` };
+  const type = cited[1].toUpperCase();
+  if (REGISTRY.releases[cited[2]]?.[type] === undefined) return { selection: null, selectionReason: null };
+  return { selection: { type, release: cited[2], rule: 'V3' }, selectionReason: null };
 }
 
 /**
@@ -370,7 +385,12 @@ export const CONDITIONS = Object.freeze({
       return values.engine?.computed === o.computed && (stated === null || (typeof stated === 'string' && stated.length > 0 && o.checksumLine.includes(stated)));
     }
     if (field === 'metadata') return canonical(values.js) === '{}' && sameMetadata(values.engine, o.metadata);
-    if (field === 'selection') return values.js === null && o.selection !== undefined && canonical(values.engine) === canonical(o.selection);
+    if (field === 'selection') {
+      if (values.js !== null) return false;
+      // Not derivable independently: hold the engine to the manifest instead.
+      if (o.selection === 'none') return typeof o.selectionReason === 'string' && row.expected === 'invalid' && row.verdict.engine !== 'valid';
+      return canonical(values.engine) === canonical(o.selection);
+    }
     return false;
   },
   // For an unsupported release the JavaScript reading carries a placeholder

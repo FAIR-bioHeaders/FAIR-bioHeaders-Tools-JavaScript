@@ -11,7 +11,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { before, describe, it } from 'node:test';
 
-import { CONDITIONS, DIFFERENCES, PARENT_TYPE_CASE, judge, oracle, runDifferential, summarise } from '../scripts/engine-differential.mjs';
+import { CONDITIONS, DIFFERENCES, PARENT_TYPE_CASE, expectedSelection, judge, oracle, runDifferential, summarise } from '../scripts/engine-differential.mjs';
 
 const declared = JSON.parse(readFileSync(DIFFERENCES, 'utf8'));
 /** @type {Awaited<ReturnType<typeof runDifferential>>} */
@@ -133,6 +133,30 @@ describe('engine differential', () => {
     assert.equal(expected.strip, createHash('sha256').update('; note\n>s\nACGT\n').digest('hex'));
     assert.equal(expected.computed, createHash('sha512-256').update(';~schema: https://w3id.org/fair-bioheaders/fht/v0.7.0\n; note\n>s\nACGT\n').digest('base64'));
     assert.deepEqual(expected.selection, { type: 'FHT', release: 'v0.7.0', rule: 'V3' });
+  });
+
+  it('derives the expected selection from the citation and the registry alone', () => {
+    assert.deepEqual(expectedSelection({ schema: 'https://w3id.org/fair-bioheaders/fhp/v0.8.0' }), { selection: { type: 'FHP', release: 'v0.8.0', rule: 'V3' }, selectionReason: null });
+    assert.deepEqual(expectedSelection({ schema: 'https://w3id.org/fair-bioheaders/fht/v0.6.0' }), { selection: null, selectionReason: null }, 'v0.6.0 lists no FHT: unsupported');
+    assert.deepEqual(expectedSelection({ schema: 'https://w3id.org/fair-bioheaders/fhr/v9.9.9' }), { selection: null, selectionReason: null });
+    for (const schema of ['https://raw.githubusercontent.com/FAIR-bioHeaders/FHT-Specification/main/fht.json', 'https://example.org/x']) {
+      const derived = expectedSelection({ schema });
+      assert.equal(derived.selection, 'none', schema);
+      assert.match(derived.selectionReason, /not derived independently/);
+    }
+    assert.equal(expectedSelection({}).selection, 'none');
+  });
+
+  it('holds an underivable selection to the manifest, not to the reference', () => {
+    const condition = CONDITIONS['js-empty-on-rejection'];
+    const row = { verdict: { js: 'invalid', engine: 'invalid' }, expected: 'invalid', oracle: { selection: 'none', selectionReason: 'not a w3id release URL' } };
+    const values = { js: null, engine: { type: 'FHR', release: 'v0.8.0', rule: 'V5' } };
+    assert.equal(condition(row, values, 'selection'), true);
+    assert.equal(condition({ ...row, expected: 'valid' }, values, 'selection'), false, 'the manifest says valid');
+    assert.equal(condition({ ...row, oracle: { selection: 'none', selectionReason: null } }, values, 'selection'), false, 'no stated reason');
+    const derived = { ...row, oracle: { selection: { type: 'FHP', release: 'v0.8.0', rule: 'V3' }, selectionReason: null } };
+    assert.equal(condition(derived, values, 'selection'), false, 'a derivable selection must match');
+    assert.equal(condition(derived, { js: null, engine: { type: 'FHP', release: 'v0.8.0', rule: 'V3' } }, 'selection'), true);
   });
 
   it('fails on an id filed under a class whose condition it does not meet', () => {
