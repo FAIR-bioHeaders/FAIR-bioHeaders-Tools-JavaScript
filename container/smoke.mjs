@@ -13,13 +13,11 @@ import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
 import {
+  ENGINE_PIN,
   inspectBytes,
   stripBytes,
-  computeChecksum,
-  CURRENT_RELEASE,
-  schemaEntry,
   draftProvenance,
-  loadSchema,
+  load,
 } from 'fair-bioheaders';
 
 const require = createRequire(import.meta.url);
@@ -33,10 +31,10 @@ function bytes(text) {
   return new TextEncoder().encode(text);
 }
 
-function buildFhrFixture() {
+async function buildFhrFixture() {
   const ending = '\n';
   const header = [
-    'schema: https://w3id.org/fair-bioheaders/fhr/v0.6.0',
+    'schema: https://w3id.org/fair-bioheaders/fhr/v0.8.0',
     "schemaVersion: '2.1'",
     'genome: Fixture genome (not a real assembly)',
     'taxon:',
@@ -53,43 +51,54 @@ function buildFhrFixture() {
   const placeholder = 'A'.repeat(43) + '=';
   const body = header.map((line) => `;~${line}`).join(ending)
     + ending + `;~checksum: ${placeholder}` + ending + data;
-  const draft = bytes(body);
-  const { computed } = computeChecksum(draft, 'fasta');
-  return bytes(body.replace(placeholder, computed));
+  // The engine reports the checksum it computes even when the stated one is a
+  // placeholder; the fixture states that value.
+  const draft = await inspectBytes(bytes(body), { container: 'fasta' });
+  assert.equal(typeof draft.checksum.computed, 'string', JSON.stringify(draft.diagnostics));
+  return bytes(body.replace(placeholder, draft.checksum.computed));
 }
 
-test('installed package inspects valid bytes and reports checksum/release', () => {
-  const reading = inspectBytes(buildFhrFixture(), { container: 'fasta' });
+/** The current release, as the installed package's schema registry records it. */
+function currentRelease() {
+  const root = installedPackageRoot();
+  return JSON.parse(readFileSync(join(root, 'schemas/provenance.json'), 'utf8')).current;
+}
+
+test('installed package inspects valid bytes and reports checksum/release', async () => {
+  const reading = await inspectBytes(await buildFhrFixture(), { container: 'fasta' });
   assert.equal(reading.valid, true, JSON.stringify(reading.errors));
+  assert.equal(reading.outcome, 'valid');
+  assert.equal(reading.backend, 'engine');
   assert.equal(reading.checksum.matches, true);
-  assert.equal(reading.schema.type, 'FHR');
-  assert.equal(reading.schema.release, CURRENT_RELEASE);
-  assert.equal(reading.schema.rule, 'V3');
+  assert.equal(reading.selection.type, 'FHR');
+  assert.equal(reading.selection.release, currentRelease());
+  assert.equal(reading.selection.rule, 'V3');
   assert.equal(reading.metadata.genome, 'Fixture genome (not a real assembly)');
 });
 
-test('installed package strip preserves exact payload bytes', () => {
-  const fixture = buildFhrFixture();
-  const stripped = stripBytes(fixture, { container: 'fasta' });
+test('installed package strip preserves exact payload bytes', async () => {
+  const fixture = await buildFhrFixture();
+  const stripped = await stripBytes(fixture, { container: 'fasta' });
   const expected = bytes('>Contig1 fixture\nACGTACGTAC\nGGTTAACCAT\n');
   assert.deepEqual(stripped, expected);
 });
 
-test('invalid bytes produce structured errors without throwing', () => {
-  const fixture = buildFhrFixture();
+test('invalid bytes produce structured errors without throwing', async () => {
+  const fixture = await buildFhrFixture();
   const tampered = new Uint8Array(fixture);
   tampered[tampered.length - 3] ^= 0x01;
-  const reading = inspectBytes(tampered, { container: 'fasta' });
+  const reading = await inspectBytes(tampered, { container: 'fasta' });
   assert.equal(reading.valid, false);
+  assert.equal(reading.outcome, 'invalid');
   assert.equal(Array.isArray(reading.errors), true);
   assert.ok(reading.errors.length > 0);
-  assert.ok(reading.errors.some((e) => /checksum mismatch/i.test(String(e))), JSON.stringify(reading.errors));
+  assert.ok(reading.errors.some((e) => /checksum/i.test(String(e))), JSON.stringify(reading.errors));
   assert.equal(reading.checksum.matches, false);
   assert.equal(typeof reading.checksum.stated, 'string');
   assert.equal(typeof reading.checksum.computed, 'string');
 });
 
-test('bundle provenance and required resource files are present', () => {
+test('bundle provenance and required resource files are present', async () => {
   const root = installedPackageRoot();
   for (const rel of ['LICENSE', 'package.json', 'schemas/provenance.json', 'drafts/provenance.json', 'conformance/provenance.json']) {
     assert.ok(existsSync(join(root, rel)), `missing required file: ${rel}`);
@@ -119,9 +128,14 @@ test('bundle provenance and required resource files are present', () => {
   assert.ok(conformanceProv.formats && typeof conformanceProv.formats === 'object', 'conformance provenance should include formats');
   assert.ok(Number(conformanceProv.vectors) > 0, 'conformance provenance should include vector count');
 
-  const fhrCurrent = schemaEntry('FHR', CURRENT_RELEASE);
-  assert.equal(fhrCurrent.schemaVersion, '2.1');
-  const loaded = loadSchema('FHR', CURRENT_RELEASE);
-  assert.ok(loaded && typeof loaded.schema === 'object', 'loadSchema should return schema object');
-  assert.equal(loaded.schema.$schema, 'https://json-schema.org/draft/2020-12/schema');
+  // The engine that does the checking is the pinned build (spec 001).
+  const identity = await load();
+  assert.equal(identity.version, ENGINE_PIN.version);
+  assert.equal(identity.engineVersion, ENGINE_PIN.engine);
+  assert.equal(identity.abiVersion, ENGINE_PIN.abi);
+  assert.equal(identity.wasmInterface, ENGINE_PIN.wasmInterface);
+  assert.equal(identity.specCommit, ENGINE_PIN.specCommit);
+  assert.equal(identity.wasmSha256, ENGINE_PIN.wasmSha256);
+  const corePkg = JSON.parse(readFileSync(require.resolve('@fair-bioheaders/core/package.json', { paths: [root] }), 'utf8'));
+  assert.equal(corePkg.version, ENGINE_PIN.version);
 });

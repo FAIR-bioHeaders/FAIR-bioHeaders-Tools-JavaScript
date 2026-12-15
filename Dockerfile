@@ -1,11 +1,13 @@
 # SPDX-License-Identifier: MPL-2.0
-# Minimal Node.js Alpine runtime image for the independent FAIR-bioHeaders
-# JavaScript implementation.
+# Minimal Node.js Alpine runtime image for the FAIR-bioHeaders JavaScript
+# package.
 #
 # This image is a local candidate for FAIR-bioHeaders-Tools-JavaScript#32.
-# It is not a published image, release artifact, or deployment. JavaScript
-# remains independent of the Rust core; no Rust, Cargo, or Python runtime is
-# included.
+# It is not a published image, release artifact, or deployment. The package's
+# rule engine is the FAIR-bioHeaders-Tools core compiled to WebAssembly, installed
+# from npm as the exact-pinned `@fair-bioheaders/core` (spec 001); the test stage
+# checks the installed engine against `.github/engine-pin.json`. No Rust, Cargo,
+# or Python runtime is included.
 
 ARG NODE_IMAGE=node:24-alpine3.22@sha256:191c9f0080fcbbc6547a85dc0ff7988072214a355aabdc1d2ec55a7dae5eea8a
 ARG RUNTIME_IMAGE=alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f
@@ -46,7 +48,9 @@ FROM install AS test
 # Exercise the installed package outside the source checkout. The smoke tests
 # resolve `fair-bioheaders` from /opt/fair-bioheaders/node_modules.
 COPY container/smoke.mjs container/run-smoke.mjs container/check-installed-lock.mjs /opt/fair-bioheaders/
+COPY --from=build /src/.github/engine-pin.json /src/scripts/check-engine-pin.mjs /opt/fair-bioheaders/
 RUN node /opt/fair-bioheaders/check-installed-lock.mjs \
+    && node /opt/fair-bioheaders/check-engine-pin.mjs --pin /opt/fair-bioheaders/engine-pin.json --manifest /opt/fair-bioheaders/node_modules/fair-bioheaders/package.json --lock /opt/fair-bioheaders/package-lock.json --installed /opt/fair-bioheaders/node_modules \
     && node /opt/fair-bioheaders/run-smoke.mjs /opt/fair-bioheaders/smoke.mjs
 
 FROM ${RUNTIME_IMAGE} AS runtime
@@ -54,7 +58,7 @@ ARG VERSION=0.0.0
 ARG VCS_REF=unknown
 ARG BUILD_DATE=unknown
 LABEL org.opencontainers.image.title="fair-bioheaders-js" \
-      org.opencontainers.image.description="Minimal Node.js Alpine runtime for the independent FAIR-bioHeaders JavaScript implementation" \
+      org.opencontainers.image.description="Minimal Node.js Alpine runtime for the FAIR-bioHeaders JavaScript package (engine: @fair-bioheaders/core WebAssembly)" \
       org.opencontainers.image.source="https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Tools-JavaScript" \
       org.opencontainers.image.licenses="MPL-2.0" \
       org.opencontainers.image.version="${VERSION}" \

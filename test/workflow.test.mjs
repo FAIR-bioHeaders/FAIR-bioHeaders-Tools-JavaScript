@@ -53,6 +53,9 @@ const REQUIRED_COMMANDS = [
   'scripts/make-matrix.mjs --check',
   'scripts/check-test-report.mjs',
   'scripts/run-conformance.mjs',
+  // spec 001: the engine is pinned and compared with the JavaScript reference
+  'scripts/check-engine-pin.mjs',
+  'scripts/engine-differential.mjs',
 ];
 
 /**
@@ -110,6 +113,25 @@ describe('the CI workflow is native where it has to be', () => {
     const steps = ci.jobs[PRIMARY].steps ?? [];
     const soft = steps.filter((step) => step['continue-on-error'] === true || /\|\|\s*true/.test(String(step.run ?? '')));
     assert.deepEqual(soft.map((step) => step.name ?? step.uses), [], 'no primary-job step may be allowed to fail softly');
+  });
+
+  it('checks the engine pin before the suites, and runs the parent-link differential where the FHT suite is checked out', () => {
+    const steps = ci.jobs[PRIMARY].steps ?? [];
+    const pin = steps.findIndex((step) => String(step.run ?? '').includes('scripts/check-engine-pin.mjs'));
+    const suites = steps.findIndex((step) => String(step.run ?? '').includes('scripts/check-test-report.mjs'));
+    assert.ok(pin >= 0 && pin < suites, 'the installed engine is verified before anything is scored with it');
+    const draft = (ci.jobs['draft-lane'].steps ?? []).map((step) => String(step.run ?? '')).join('\n');
+    assert.match(draft, /engine-differential\.mjs --fht \.upstream\/FHT-Specification/, 'the C3 half of the differential needs the FHT suite parents');
+    const provenance = ci.jobs['engine-provenance'];
+    assert.ok(provenance !== undefined, 'ci.yml must define the engine-provenance job');
+    const run = (provenance.steps ?? []).map((step) => String(step.run ?? '')).join('\n');
+    for (const command of ['npm audit signatures', 'scripts/ci/engine-provenance.mjs', 'gh attestation verify']) assert.ok(run.includes(command), `engine-provenance must run ${command}`);
+    assert.ok(!FOREIGN_RUNTIME.test(run), 'engine provenance needs no foreign runtime');
+  });
+
+  it('checks the engine pin inside the container image, against the installed package', () => {
+    const dockerfile = readFileSync(join(ROOT, 'Dockerfile'), 'utf8');
+    assert.match(dockerfile, /check-engine-pin\.mjs[^\n]*--installed/, 'the container test stage must run the engine pin check on the installed tree');
   });
 
   it('labels every differential job as supplemental', () => {
@@ -234,12 +256,14 @@ describe('the CI workflow is native where it has to be', () => {
     for (const step of strippedNative.steps ?? []) {
       if (typeof step.run === 'string') step.run = step.run.replace(/\bset\s+-[A-Za-z]*o\s+pipefail\b/g, 'set -eu');
     }
-    assert.equal(checkPipefail(PRIMARY, strippedNative).length, 1, 'removing pipefail from native tee step must be caught');
+    // Two gated tee steps per job since spec 001: the conformance table and the engine
+    // differential (native); the draft evidence and the parent-link differential (draft lane).
+    assert.equal(checkPipefail(PRIMARY, strippedNative).length, 2, 'removing pipefail from either native tee step must be caught');
     const strippedDraft = structuredClone(ci.jobs['draft-lane']);
     for (const step of strippedDraft.steps ?? []) {
       if (typeof step.run === 'string') step.run = step.run.replace(/\bset\s+-[A-Za-z]*o\s+pipefail\b/g, 'set -eu');
     }
-    assert.equal(checkPipefail('draft-lane', strippedDraft).length, 1, 'removing pipefail from draft-lane tee step must be caught');
+    assert.equal(checkPipefail('draft-lane', strippedDraft).length, 2, 'removing pipefail from either draft-lane tee step must be caught');
     assert.notEqual(ci.jobs['draft-lane']['continue-on-error'], true, 'draft-lane is a real gate on the pinned draft suites, never continue-on-error');
   });
 
