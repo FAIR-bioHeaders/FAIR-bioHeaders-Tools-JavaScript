@@ -51,3 +51,32 @@ export function judgeKnownGap(vector, toolkitValid, libraryValid) {
   }
   return { observed: true };
 }
+
+/**
+ * Account for every listed gap after a crosscheck run. A gap that was compared
+ * has already been judged (`reached`). Any other gap must be one this crosscheck
+ * cannot compare, and the reason is stated: its format is not compared, or the
+ * vector is compressed (the crosscheck feeds the toolkit plain files only).
+ * A gap that is none of these was skipped for no stated reason, and is a
+ * failure: otherwise a pin bump that fixes it would go unnoticed.
+ *
+ * @param {Record<string, string>} gaps
+ * @param {Array<{id: string, format: string, compressed?: boolean}>} vectors the suite's manifest
+ * @param {Set<string>} reached ids the crosscheck compared (observed or refused)
+ * @param {Set<string>} comparedFormats
+ * @returns {{notApplicable: Array<{id: string, reason: string}>, problems: string[]}}
+ */
+export function accountForGaps(gaps, vectors, reached, comparedFormats) {
+  const byId = new Map(vectors.map((vector) => [vector.id, vector]));
+  const notApplicable = [];
+  const problems = [];
+  for (const id of Object.keys(gaps)) {
+    if (reached.has(id)) continue;
+    const vector = byId.get(id);
+    if (vector === undefined) continue; // knownGapsFromPin already refused an id with no vector
+    if (!comparedFormats.has(vector.format)) notApplicable.push({ id, reason: `format ${vector.format} is not compared by this crosscheck (it runs only the toolkit's fhr-fasta, fhr-gfa and fhr-gff3 validators)` });
+    else if (vector.compressed) notApplicable.push({ id, reason: 'compressed vectors are not compared by this crosscheck' });
+    else problems.push(`${id}: listed as a known gap of the pinned toolkit, but the crosscheck never compared it`);
+  }
+  return { notApplicable, problems };
+}

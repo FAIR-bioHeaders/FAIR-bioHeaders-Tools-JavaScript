@@ -34,7 +34,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { inspectFile, stripFile } from '../../src/index.js';
-import { judgeKnownGap, knownGapsFromPin } from './known-gaps.mjs';
+import { accountForGaps, judgeKnownGap, knownGapsFromPin } from './known-gaps.mjs';
 
 const BIN = process.env.FHR_TOOLKIT_BIN ?? null;
 if (BIN === null || !existsSync(join(BIN, 'fhr-fasta-validate'))) {
@@ -61,6 +61,8 @@ const policyChanges = new Map(JSON.parse(readFileSync(fileURLToPath(new URL('../
 const policyObserved=[];
 const expectedPolicy=new Set();
 const knownGapsObserved = [];
+/** @type {Array<{id: string, reason: string}>} */
+const knownGapsNotApplicable = [];
 
 /** The installed toolkit's version, read from the environment the CLI runs in. */
 function installedToolkitVersion() {
@@ -92,10 +94,13 @@ function knownGapsOf(suite, vectors) {
 for (const suite of suites) {
   const manifest = JSON.parse(readFileSync(join(suite, 'manifest.json'), 'utf8'));
   const knownGaps = knownGapsOf(suite, manifest.vectors);
+  /** @type {Set<string>} gaps this run compared, whatever the outcome */
+  const reached = new Set();
   for (const vector of manifest.vectors) {
     if (!(vector.format in COMMAND)) continue;
     const path = join(suite, vector.file);
     if (vector.compressed) continue; // the toolkit reads plain and BGZF; this pair is checked by the vectors themselves
+    if (vector.id in knownGaps) reached.add(vector.id);
     const byteQualified = policyChanges.get(vector.id) === createHash('sha256').update(readFileSync(path)).digest('hex');
     if(byteQualified)expectedPolicy.add(vector.id);
     const prefix = COMMAND[vector.format];
@@ -134,6 +139,9 @@ for (const suite of suites) {
       }
     }
   }
+  const accounted = accountForGaps(knownGaps, manifest.vectors, reached, new Set(Object.keys(COMMAND)));
+  knownGapsNotApplicable.push(...accounted.notApplicable);
+  problems.push(...accounted.problems);
 }
 
 for(const id of expectedPolicy)if(!policyObserved.includes(id))problems.push(`${id}: pinned historical reader no longer exhibits the recorded D9 difference; revise dated differential evidence`);
@@ -141,6 +149,7 @@ rmSync(WORK, { recursive: true, force: true });
 
 console.log(`adopted D9 differences against the pinned historical reader (${policyObserved.length}): ${policyObserved.join(', ')}`);
 console.log(`known gaps of the pinned toolkit ${installedVersion ?? '(version unknown)'} from the suite's toolkit-pin.json, observed (${knownGapsObserved.length}): ${knownGapsObserved.join(', ')}`);
+for (const { id, reason } of knownGapsNotApplicable) console.log(`  known gap not applicable here: ${id}: ${reason}`);
 console.log(`validity compared on ${compared} vectors; strip compared on ${stripCompared} valid vectors`);
 if (problems.length === 0) console.log('no unexplained disagreements with the pinned historical toolkit; D9 differences are explicit above');
 else {
