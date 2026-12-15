@@ -284,7 +284,9 @@ suite is checked out. Every difference must be declared, with a reason, in
 condition does not hold and a declaration nothing exercises all fail. The declared
 classes are where the reference stops early on input both reject, the V4
 placeholder, the strip decisions of OD-5, released FHT (which the reference does
-not have) and one parent-link case; see [`docs/CONFORMANCE.md`](docs/CONFORMANCE.md).
+not have, and 4 of whose vectors need parent files the suite does not publish) and
+one parent-link case. Each class's condition also checks the engine's own value
+against an expectation computed independently of both readers; see [`docs/CONFORMANCE.md`](docs/CONFORMANCE.md).
 
 With the V7 lane requested, the JavaScript lane is exercised against the two
 development suites that own the drafts, each verified against its own pin before
@@ -313,10 +315,13 @@ default released behavior are unchanged.
   `node:fs`, and `digest` uses `node:crypto`. Browser, Deno and Bun support is not
   claimed.
 - **Asynchronous only.** There is no synchronous API (decided 2026-12-15).
-- **Streaming, bounded memory.** `inspectFile`, `inspectStream`, `stripFile` and
-  `stripFileTo` feed the engine 1 MiB chunks, and the engine keeps only the header
-  lines (at most 1 MiB and 10,000 lines, the limits of `docs/FORMAT.md`; beyond
-  them the outcome is `limit`). A file over 2 GiB is tested. gzip and BGZF input is
+- **Streaming, bounded memory, except where the result is one buffer.**
+  `inspectFile`, `inspectStream` and `stripFileTo` feed the engine 1 MiB chunks, and
+  the engine keeps only the header lines (at most 1 MiB and 10,000 lines, the
+  limits of `docs/FORMAT.md`; beyond them the outcome is `limit`). A file over 2 GiB
+  is tested. `stripFile` reads in chunks too, but returns the whole stripped file as
+  one buffer, and `inspectBytes` / `stripBytes` take the whole input in memory: use
+  `stripFileTo` for a file of any size. gzip and BGZF input is
   decompressed by the engine. The FHGM draft lane on a GFF3 file also keeps the
   file's own feature index for K4 (each row's `type` and `ID`, and at most 20
   listed malformed rows); a FASTA or GFA file is never indexed.
