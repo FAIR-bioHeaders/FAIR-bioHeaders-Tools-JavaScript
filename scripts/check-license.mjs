@@ -89,6 +89,37 @@ try {
   console.log(`note: npm ls failed (${String(error.message).split('\n')[0]}); the manifest check still ran`);
 }
 
+// Runtime dependency licences, as declared by the installed packages
+// themselves (AGENTS.md: recorded from the installed packages, not from memory).
+// A dependency missing from this table is a problem: a new licence is a
+// maintainer decision, not something a check accepts silently.
+const DEPENDENCY_LICENCES = {
+  '@fair-bioheaders/core': { license: 'MPL-2.0', notices: ['LICENSE', 'THIRD-PARTY-LICENSES.yaml', 'THIRD-PARTY-LICENSES-SUPPLEMENT.json', 'CPYTHON-3.13.16-LICENSE.txt'] },
+  ajv: { license: 'MIT', notices: ['LICENSE'] },
+  'ajv-formats': { license: 'MIT', notices: ['LICENSE'] },
+  'js-yaml': { license: 'MIT', notices: ['LICENSE'] },
+};
+const dependencyLines = [];
+for (const name of Object.keys(pkg.dependencies ?? {})) {
+  const expected = DEPENDENCY_LICENCES[name];
+  if (expected === undefined) {
+    problems.push(`dependency ${name} has no recorded licence in scripts/check-license.mjs; record it after checking the installed package`);
+    continue;
+  }
+  const root = join(ROOT, 'node_modules', ...name.split('/'));
+  const manifestPath = join(root, 'package.json');
+  if (!existsSync(manifestPath)) {
+    console.log(`note: ${name} is not installed; its licence was not checked (run npm ci --ignore-scripts)`);
+    continue;
+  }
+  const installed = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  if (installed.license !== expected.license) problems.push(`installed ${name}@${installed.version} declares licence ${JSON.stringify(installed.license)}, recorded ${expected.license}`);
+  for (const notice of expected.notices) {
+    if (!existsSync(join(root, notice))) problems.push(`installed ${name}@${installed.version} ships no ${notice}`);
+  }
+  dependencyLines.push(`${name}@${installed.version} ${installed.license}`);
+}
+
 if (!process.argv.includes('--offline')) {
   try {
     const response = await fetch(CANONICAL_URL);
@@ -110,6 +141,7 @@ if (problems.length === 0) {
   console.log(`  package.json license = ${pkg.license}`);
   console.log(`  LICENSE body = canonical MPL-2.0 (${CANONICAL_MPL2_SHA256.slice(0, 12)}…, ${body?.length} bytes)`);
   console.log(`  provenance-split terms present (${REQUIRED_PHRASES.length} checked)`);
+  console.log(`  dependency licences as installed: ${dependencyLines.join(', ')}`);
 } else {
   console.log(`problems (${problems.length}):`);
   for (const line of problems) console.log(`  ${line}`);

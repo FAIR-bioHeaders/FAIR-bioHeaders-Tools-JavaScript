@@ -1,0 +1,13 @@
+{
+  "repository": "FAIR-bioHeaders/FAIR-bioHeaders-Tools",
+  "commit": "0775c13938aec9081d613eb976de7e9775bf2f3c",
+  "tag": "core-v0.9.0",
+  "package": "@fair-bioheaders/core",
+  "version": "0.9.0",
+  "integrity": "sha512-OOQ+8u5jk/n6QNd9KE+J1+C0QUCpS7itSAsEdBkRqM6nSlf8IBsUatn4i8WraPCuRlMx4YSo3vAAjWDIjKWt7A==",
+  "wasmInterface": "0.10",
+  "engine": "0.9.0",
+  "abi": "0.7",
+  "wasmSha256": "058ed7eba15572e6ec3d1d48b023e5eb387b7a5e8c3ad0a426c28e4140ea79b8",
+  "specCommit": "72cb46b98160ecc7a7f20ef579a6879d5030c40b"
+}
