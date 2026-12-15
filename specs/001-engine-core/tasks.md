@@ -66,8 +66,8 @@
 
 ## Phase 9: Verification
 
-- [ ] T027 `npm test`, `npm run test:ci`, `npm run conformance`, every `check:*` script and the differential on Node 20, 22 and 24.
-- [ ] T028 Logical commits on `spec/engine-core`; nothing pushed, published or posted.
+- [x] T027 `npm test`, `npm run test:ci`, `npm run conformance`, every `check:*` script and the differential on Node 20, 22 and 24.
+- [x] T028 Logical commits on `spec/engine-core`; nothing pushed, published or posted.
 
 ## Later (not in this feature)
 
