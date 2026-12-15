@@ -19,10 +19,10 @@
 
 - [x] T003 [US4] `.github/engine-pin.json` with the contract's keys: repository, Tools commit `0775c13938aec9081d613eb976de7e9775bf2f3c`, tag `core-v0.9.0`, package, version, npm integrity, Wasm interface `0.10`, engine `0.9.0`, ABI `0.7`, `.wasm` SHA-256, bundle Specification commit.
 - [x] T004 [US4] `scripts/check-engine-pin.mjs` (native JavaScript): key set and shapes, package.json exact version, lockfile version and integrity, installed package resolved from `--checkout` or `--installed`, `WASM_INTERFACE`, `info()` engine/ABI/interface/spec commit, `fhcore.wasm` SHA-256; `npm run check:engine-pin`.
-- [ ] T005 [US5] `src/engine.js`: one shared load promise, identity check against the pin values compiled in, rejected loads not cached, poisoned instance dropped, `EngineError` with `FH_E_*` code and name.
+- [x] T005 [US5] `src/engine.js`: one shared load promise, identity check against the pin values compiled in, rejected loads not cached, poisoned instance dropped, `EngineError` with `FH_E_*` code and name.
 - [x] T006 [P] [US4] `test/engine-pin.test.mjs`: the check passes on the checkout and fails on a wrong version, an altered `.wasm` copy, a missing key and a lockfile integrity mismatch; the loader's constants equal the pin file.
 - [ ] T007 [P] [US5] `test/engine-loader.test.mjs`: 100 concurrent calls cause one `FhCore.load()`; a failed load is retried; a poisoned instance is replaced; import does not load the engine.
-- [ ] T008 Re-vendor `conformance/` and `schemas/` byte-exact from Specification tag v0.8.0 (`72cb46b`), with `conformance/provenance.json` and `schemas/provenance.json` updated in the same commit (OD-2; FHT `fht-1.0.json` added); `scripts/check-vendoring.mjs` covers the new tree (`fht-v0.7.0/`, `reader-policy/`).
+- [x] T008 Re-vendor `conformance/` and `schemas/` byte-exact from Specification tag v0.8.0 (`72cb46b`), with `conformance/provenance.json` and `schemas/provenance.json` updated in the same commit (OD-2; FHT `fht-1.0.json` added); `scripts/check-vendoring.mjs` covers the new tree (`fht-v0.7.0/`, `reader-policy/`).
 
 ## Phase 3: User Story 1 - check a file with the engine (P1)
 
