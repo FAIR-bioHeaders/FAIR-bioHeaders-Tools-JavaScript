@@ -7,10 +7,11 @@
  */
 
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { before, describe, it } from 'node:test';
 
-import { CONDITIONS, DIFFERENCES, judge, runDifferential, summarise } from '../scripts/engine-differential.mjs';
+import { CONDITIONS, DIFFERENCES, PARENT_TYPE_CASE, judge, oracle, runDifferential, summarise } from '../scripts/engine-differential.mjs';
 
 const declared = JSON.parse(readFileSync(DIFFERENCES, 'utf8'));
 /** @type {Awaited<ReturnType<typeof runDifferential>>} */
@@ -56,6 +57,7 @@ describe('engine differential', () => {
         'selection released-fht-not-in-reference',
         'strip od5-engine-refuses-without-g1',
         'strip od5-engine-strips-malformed-checksum-line',
+        'verdict released-fht-c3-needs-parent-files',
         'verdict released-fht-not-in-reference',
       ],
     );
@@ -77,6 +79,60 @@ describe('engine differential', () => {
     const verdict = judge(rows, extra);
     assert.equal(verdict.stale, 1);
     assert.match(verdict.problems.join('\n'), /stale declaration/);
+  });
+
+  /**
+   * Replace the engine's value of `field` on the first row declared under
+   * `condition`, and judge again.
+   *
+   * @param {string} condition @param {string} field @param {(value: any, row: any) => any} change
+   */
+  const tamperEngine = (condition, field, change) => {
+    const ids = new Set(declared.classes.filter((entry) => entry.condition === condition && entry.field === field).flatMap((entry) => entry.ids));
+    const target = rows.find((row) => ids.has(`${row.corpus}:${row.id}`));
+    assert.ok(target !== undefined, `${condition} ${field} has a row`);
+    const copy = structuredClone(target);
+    copy.differ[field].engine = change(copy.differ[field].engine, copy);
+    return judge(rows.map((row) => (row === target ? copy : row)), declared);
+  };
+
+  it('refuses a wrong engine strip under the OD-5 class', () => {
+    const verdict = tamperEngine('od5-engine-strips-malformed-checksum-line', 'strip', () => ({ stripped: '0'.repeat(64) }));
+    assert.equal(verdict.misfiled, 1);
+  });
+
+  it('refuses a wrong engine checksum, metadata or selection on inputs both reject', () => {
+    assert.equal(tamperEngine('js-empty-on-rejection', 'checksum', (value) => ({ ...value, computed: 'A'.repeat(43) + '=' })).misfiled, 1);
+    assert.equal(tamperEngine('js-empty-on-rejection', 'checksum', (value) => ({ ...value, stated: 'not-on-the-line' })).misfiled, 1);
+    assert.equal(tamperEngine('js-empty-on-rejection', 'metadata', (value) => ({ ...value, 'x-injected': 1 })).misfiled, 1);
+    assert.equal(tamperEngine('js-empty-on-rejection', 'selection', (value) => ({ ...value, release: 'v0.1.0' })).misfiled, 1);
+  });
+
+  it('refuses a released-FHT verdict that is not the manifest verdict', () => {
+    const verdict = tamperEngine('released-fht-not-in-reference', 'verdict', (value, row) => {
+      row.expected = value === 'valid' ? 'invalid' : 'valid';
+      return value;
+    });
+    assert.equal(verdict.misfiled, 1);
+  });
+
+  it('holds the C3 class to its one claim', () => {
+    const condition = CONDITIONS['parent-type-read-from-parent'];
+    const row = { kind: 'parent-links', corpus: PARENT_TYPE_CASE.corpus, id: PARENT_TYPE_CASE.id, expected: ['checked-pass', 'checked-fail'], verdict: { js: ['checked-pass', 'checked-fail'], engine: ['checked-pass', 'not-checked'] } };
+    assert.equal(condition(row), true);
+    assert.equal(condition({ ...row, id: 'another-vector' }), false, 'another vector');
+    assert.equal(condition({ ...row, verdict: { js: row.verdict.js, engine: ['checked-pass', 'checked-pass'] } }), false, 'another engine verdict');
+    assert.equal(condition({ ...row, verdict: { js: row.verdict.js, engine: ['not-checked', 'not-checked'] } }), false, 'two claims differ');
+    assert.equal(condition({ ...row, expected: ['checked-pass', 'checked-pass'] }), false, 'JavaScript is not the manifest');
+  });
+
+  it('computes its expectations independently of both readers', () => {
+    const bytes = new TextEncoder().encode(';~schema: https://w3id.org/fair-bioheaders/fht/v0.7.0\n;~checksum: abc\n; note\n>s\nACGT\n');
+    const expected = oracle(bytes, 'fasta');
+    assert.equal(expected.checksumLines, 1);
+    assert.equal(expected.strip, createHash('sha256').update('; note\n>s\nACGT\n').digest('hex'));
+    assert.equal(expected.computed, createHash('sha512-256').update(';~schema: https://w3id.org/fair-bioheaders/fht/v0.7.0\n; note\n>s\nACGT\n').digest('base64'));
+    assert.deepEqual(expected.selection, { type: 'FHT', release: 'v0.7.0', rule: 'V3' });
   });
 
   it('fails on an id filed under a class whose condition it does not meet', () => {

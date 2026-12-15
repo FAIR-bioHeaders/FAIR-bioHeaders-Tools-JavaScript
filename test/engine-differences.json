@@ -255,7 +255,7 @@
     {
       "field": "verdict",
       "condition": "released-fht-not-in-reference",
-      "reason": "Maintainer decision OD-2 (a) (2026-12-15): released FHT (v0.7.0, schemaVersion '1.0') is read by the engine from its v0.8.0 bundle. The JavaScript reference has no released FHT type: it reads an FHT citation as FHR under V5 and rejects the record. The engine's verdicts on these 40 vectors equal the manifest's (acceptance, test/conformance.test.mjs); the reference is not extended because it is retired by OD-6.",
+      "reason": "Maintainer decision OD-2 (a) (2026-12-15): released FHT (v0.7.0, schemaVersion '1.0') is read by the engine from its v0.8.0 bundle. The JavaScript reference has no released FHT type: it reads an FHT citation as FHR under V5 and rejects the record. The engine's verdicts on these 36 vectors equal the manifest's (acceptance, test/conformance.test.mjs, and this class's condition); the reference is not extended because it is retired by OD-6.",
       "ids": [
         "fht-v0.7.0:fht-v070-fasta-lf",
         "fht-v0.7.0:fht-v070-fasta-crlf",
@@ -292,7 +292,14 @@
         "fht-v0.7.0:fht-v070-fasta-parent-subset-citing-whole",
         "fht-v0.7.0:fht-v070-fasta-parent-masked-exact",
         "fht-v0.7.0:fht-v070-fasta-schema-w3id-release-without-fht",
-        "fht-v0.7.0:fht-v070-fasta-schema-shared-raw-tag",
+        "fht-v0.7.0:fht-v070-fasta-schema-shared-raw-tag"
+      ]
+    },
+    {
+      "field": "verdict",
+      "condition": "released-fht-c3-needs-parent-files",
+      "reason": "Released FHT vectors whose manifest verdict invalid comes only from a C3 parent-link claim that is checked-fail against a parent file the Specification v0.8.0 suite does not publish. A single-file read cannot reach that verdict: the engine reads the file alone and finds it valid; the JavaScript reference has no released FHT and rejects the citation (V5). Acceptance declares these 4 vectors not-run for the same reason (src/serializations.js PARENT_FILES_REASON); their C3 claims are compared per claim by the --fht parent-link differential.",
+      "ids": [
         "fht-v0.7.0:fht-v070-fasta-parent-mismatched",
         "fht-v0.7.0:fht-v070-fasta-parent-real-digest-wrong-file",
         "fht-v0.7.0:fht-v070-fasta-parent-case-folded-digest",

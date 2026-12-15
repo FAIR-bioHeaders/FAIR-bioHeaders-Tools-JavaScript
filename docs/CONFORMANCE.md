@@ -186,20 +186,26 @@ declared differences observed: 322; undeclared: 0; misfiled: 0; stale declaratio
 Every difference has to be declared in `test/engine-differences.json` with its
 field, a condition the script checks, the input ids and a reason. The run fails on
 an undeclared difference, on a declared one whose condition does not hold
-(misfiled), and on a declaration no input exercises any more (stale). The declared
-classes:
+(misfiled), and on a declaration no input exercises any more (stale). Because a
+declared difference says the JavaScript reference is the incomplete side, each
+condition also holds the engine's value against an expectation the script computes
+without either reader (`oracle()`): the input minus its leading header block for a
+strip, the SHA-512/256 of every byte but the single checksum line, the header block
+parsed by `js-yaml` directly and the selection it cites, and the manifest's verdict.
+The declared classes:
 
 | Field | Class | Inputs | Why it is not a disagreement to fix |
 | --- | --- | --- | --- |
-| checksum | `js-empty-on-rejection` | 80 | both reject; the reference stops before hashing and reports empty values, the engine reports what it read or computed |
-| metadata | `js-empty-on-rejection` | 39 | both reject; the reference reports `{}` after a framing or YAML error, the engine the metadata it parsed |
-| selection | `js-empty-on-rejection` | 28 | both reject; the reference stopped before selecting, the engine selected and failed a later layer |
+| checksum | `js-empty-on-rejection` | 80 | both reject; the reference stops before hashing and reports empty values; the engine's computed checksum equals the independent digest and its stated value is the one on the checksum line |
+| metadata | `js-empty-on-rejection` | 39 | both reject; the reference reports `{}` after a framing or YAML error; the engine's metadata equals the header block's own parse |
+| selection | `js-empty-on-rejection` | 28 | both reject; the reference stopped before selecting; the engine's selection is the one that parse cites |
 | selection | `js-v4-placeholder` | 7 | both answer `unsupported` (V4); the reference fills a placeholder selection, the engine reports none |
-| strip | `od5-engine-strips-malformed-checksum-line` | 48 | OD-5: strip follows the engine, which strips a block whose checksum line breaks R2, R5 or R6; the reference refused |
+| strip | `od5-engine-strips-malformed-checksum-line` | 48 | OD-5: strip follows the engine, which strips a block whose checksum line breaks R2, R5 or R6; the reference refused; the engine's output equals the input minus its header block |
 | strip | `od5-engine-refuses-without-g1` | 6 | OD-5: the engine refuses to strip GFF3 without a valid G1 line; the reference stripped it; both readers reject these inputs |
-| verdict | `released-fht-not-in-reference` | 40 | OD-2: released FHT is read by the engine; the reference has no released FHT and reads the citation as FHR (V5). The engine's verdicts equal the manifest |
+| verdict | `released-fht-not-in-reference` | 36 | OD-2: released FHT is read by the engine; the reference has no released FHT and reads the citation as FHR (V5). The engine's verdict equals the manifest's |
+| verdict | `released-fht-c3-needs-parent-files` | 4 | the manifest's `invalid` comes only from a C3 `checked-fail` against a parent file v0.8.0 does not publish; the engine reads the file alone as valid. Acceptance declares the same 4 not-run; `--fht` compares their claims |
 | selection | `released-fht-not-in-reference` | 73 | the same cause, on selection |
-| parentLinks | `parent-type-read-from-parent` | 1 | see below |
+| parentLinks | `parent-type-read-from-parent` | 1 | exactly one claim of that one vector: JavaScript `checked-fail` (the manifest's), engine `not-checked`; see below |
 
 **C3 parent links stayed in JavaScript (OD-4 stage 2).** The decision was to move
 them only if every case agreed. 19 of 20 agree; on

@@ -33,6 +33,14 @@
  * `{field, reason, ids}`; the run fails on an undeclared difference and on a
  * declared id that no longer differs, so the list can only shrink deliberately.
  *
+ * A declared difference says the JavaScript reference is the side that is
+ * incomplete. So that a wrong engine value cannot hide behind it, each class's
+ * condition also holds the engine's value against an expectation computed here,
+ * independently of both readers (`oracle()`): the stripped bytes as the input
+ * minus its leading header block, the SHA-512/256 of every byte but the single
+ * checksum line, the header block parsed by `js-yaml` directly, the selection
+ * read off that parse, and the manifest's expected verdict.
+ *
  *     node scripts/engine-differential.mjs            # summary, exit 1 on any problem
  *     node scripts/engine-differential.mjs --json out.json
  *     node scripts/engine-differential.mjs --fht .upstream/FHT-Specification
@@ -42,6 +50,8 @@
 
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { gunzipSync } from 'node:zlib';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -56,6 +66,92 @@ import { HeaderError } from '../src/errors.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const DIFFERENCES = join(ROOT, 'test', 'engine-differences.json');
+const yaml = createRequire(import.meta.url)('js-yaml');
+const REGISTRY = JSON.parse(readFileSync(join(ROOT, 'schemas', 'provenance.json'), 'utf8'));
+
+/** The C3 case declared as `parent-type-read-from-parent`: which claim differs, and how. */
+export const PARENT_TYPE_CASE = Object.freeze({ corpus: 'parent-links-fht-v0.7.0', id: 'fht-v070-fasta-parent-mixed-verdicts', js: 'checked-fail', engine: 'not-checked' });
+
+/**
+ * What the engine should report for an input, computed without either reader:
+ * plain bytes (gzip and BGZF members inflated by `node:zlib`), lines split after
+ * LF, CRLF or a lone CR, and the leading header block (the prefixed lines before
+ * the first record line: `>` in FASTA, a line not starting with `#` in GFA/GFF3).
+ *
+ * @param {Uint8Array} raw
+ * @param {'fasta'|'gfa'|'gff3'} container
+ */
+export function oracle(raw, container) {
+  let bytes;
+  try {
+    bytes = raw[0] === 0x1f && raw[1] === 0x8b ? new Uint8Array(gunzipSync(raw)) : raw;
+  } catch {
+    return null;
+  }
+  const lines = [];
+  let start = 0;
+  for (let at = 0; at < bytes.length; at += 1) {
+    if (bytes[at] === 0x0a || (bytes[at] === 0x0d && bytes[at + 1] !== 0x0a)) {
+      lines.push(bytes.subarray(start, at + 1));
+      start = at + 1;
+    }
+  }
+  if (start < bytes.length) lines.push(bytes.subarray(start));
+  const text = (/** @type {Uint8Array} */ line) => Buffer.from(line).toString('latin1');
+  const prefix = container === 'fasta' ? ';~' : '#~';
+  const header = [];
+  const kept = [];
+  let inBlock = true;
+  for (const line of lines) {
+    const t = text(line);
+    if (inBlock && (container === 'fasta' ? t.startsWith('>') : !t.startsWith('#'))) inBlock = false;
+    (inBlock && t.startsWith(prefix) ? header : kept).push(line);
+  }
+  const checksumLines = header.filter((line) => /^[;#]~checksum\s*:/.test(text(line)));
+  const only = checksumLines.length === 1 ? checksumLines[0] : null;
+  const covered = Buffer.concat(lines.filter((line) => line !== only));
+  let metadata;
+  try {
+    metadata = yaml.load(Buffer.concat(header.map((line) => line.subarray(2))).toString('utf8'), { schema: yaml.CORE_SCHEMA });
+  } catch {
+    metadata = undefined;
+  }
+  let selection;
+  const cited = typeof metadata?.schema === 'string' ? /^https:\/\/w3id\.org\/fair-bioheaders\/(fhr|fhp|fhgff3|fht)\/(v\d+\.\d+\.\d+)$/.exec(metadata.schema) : null;
+  if (cited !== null && REGISTRY.releases[cited[2]]?.[cited[1].toUpperCase()] !== undefined) {
+    selection = { type: cited[1].toUpperCase(), release: cited[2], rule: 'V3' };
+  } else if (metadata !== undefined && metadata !== null && typeof metadata === 'object') {
+    try {
+      const s = selectSchema(metadata);
+      selection = { type: s.type, release: s.release, rule: s.rule };
+    } catch {
+      selection = undefined;
+    }
+  }
+  return {
+    strip: sha256(Buffer.concat(kept)),
+    checksumLines: checksumLines.length,
+    checksumLine: only === null ? null : text(only),
+    computed: only === null ? null : createHash('sha512-256').update(covered).digest('base64'),
+    metadata,
+    selection,
+  };
+}
+
+/**
+ * The engine's metadata against the oracle's parse. The one tolerated
+ * difference: the engine reports the root checksum as the value it read, so a
+ * block-scalar checksum loses its trailing line break.
+ *
+ * @param {any} engine @param {any} expected
+ */
+function sameMetadata(engine, expected) {
+  if (expected === undefined || expected === null || typeof expected !== 'object' || engine === null || typeof engine !== 'object') return false;
+  const { checksum: a, ...restEngine } = engine;
+  const { checksum: b, ...restExpected } = expected;
+  const checksumAgrees = a === b || (typeof b === 'string' && b.trim() === a);
+  return checksumAgrees && canonical(restEngine) === canonical(restExpected);
+}
 
 /** Fields compared on a sequence-file input. */
 export const FILE_FIELDS = Object.freeze(['verdict', 'checksum', 'metadata', 'selection', 'strip', 'chunking']);
@@ -131,7 +227,7 @@ function compareFile(engine, raw, container) {
     }
   }
   if (chunked.length > 0) differ.chunking = { js: null, engine: `differs from the in-memory reading at chunk sizes ${chunked.join(', ')}` };
-  return { verdict: { js: jsVerdict(ref), engine: eng.outcome }, differ, counts: { jsErrors: ref.errors.length, engineErrors: eng.diagnostics.filter((d) => d.severity === 'error').length } };
+  return { verdict: { js: jsVerdict(ref), engine: eng.outcome }, differ, oracle: Object.keys(differ).length > 0 ? oracle(raw, container) : null, counts: { jsErrors: ref.errors.length, engineErrors: eng.diagnostics.filter((d) => d.severity === 'error').length } };
 }
 
 /**
@@ -219,7 +315,8 @@ export async function runDifferential(options = {}) {
       const container = containerFor(vector.format);
       if (container === null) continue;
       const raw = new Uint8Array(readFileSync(join(dir, vector.file)));
-      rows.push({ corpus, id: vector.id, kind: 'file', container, expected: vector.expected, ...compareFile(engine, raw, /** @type {'fasta'|'gfa'|'gff3'} */ (container)) });
+      const parentLink = Array.isArray(vector.parentLink) ? vector.parentLink.map((link) => link.result) : undefined;
+      rows.push({ corpus, id: vector.id, kind: 'file', container, expected: vector.expected, parentLink, ...compareFile(engine, raw, /** @type {'fasta'|'gfa'|'gff3'} */ (container)) });
     }
   };
   try {
@@ -260,11 +357,20 @@ export const CONDITIONS = Object.freeze({
   // The JavaScript path stops at the first framing, YAML or checksum-line error
   // and reports empty values; the engine reports what it read. Only on an input
   // both paths reject.
+  // The engine's side must equal the oracle: the SHA-512/256 of every byte but
+  // the one checksum line (and a stated value taken from that line), the header
+  // block's own parse, and the selection that parse cites.
   'js-empty-on-rejection': (row, values, field) => {
-    if (!bothReject(row)) return false;
-    if (field === 'checksum') return values.js?.stated === null && values.js?.computed === null;
-    if (field === 'metadata') return canonical(values.js) === '{}';
-    if (field === 'selection') return values.js === null;
+    if (!bothReject(row) || row.oracle === null || row.oracle === undefined) return false;
+    const o = row.oracle;
+    if (field === 'checksum') {
+      if (values.js?.stated !== null || values.js?.computed !== null) return false;
+      if (o.checksumLines !== 1) return values.engine?.computed === null;
+      const stated = values.engine?.stated;
+      return values.engine?.computed === o.computed && (stated === null || (typeof stated === 'string' && stated.length > 0 && o.checksumLine.includes(stated)));
+    }
+    if (field === 'metadata') return canonical(values.js) === '{}' && sameMetadata(values.engine, o.metadata);
+    if (field === 'selection') return values.js === null && o.selection !== undefined && canonical(values.engine) === canonical(o.selection);
     return false;
   },
   // For an unsupported release the JavaScript reading carries a placeholder
@@ -272,18 +378,49 @@ export const CONDITIONS = Object.freeze({
   'js-v4-placeholder': (row, values) =>
     row.verdict.js === 'unsupported' && row.verdict.engine === 'unsupported' && values.js?.rule === 'V4' && values.js?.release === '' && values.engine === null,
   // OD-5: the engine strips a block whose checksum line breaks R2, R5 or R6.
-  'od5-engine-strips-malformed-checksum-line': (row, values) => bothReject(row) && values.js?.refused === true && typeof values.engine?.stripped === 'string',
+  // The engine's output must be the input minus its leading header block.
+  'od5-engine-strips-malformed-checksum-line': (row, values) =>
+    bothReject(row) && values.js?.refused === true && typeof values.engine?.stripped === 'string' && row.oracle?.strip === values.engine.stripped,
   // OD-5: the engine refuses to strip a GFF3 file without a valid G1 version line.
   'od5-engine-refuses-without-g1': (row, values) => bothReject(row) && row.container === 'gff3' && values.engine?.refused === true && typeof values.js?.stripped === 'string',
   // OD-2 (a): released FHT exists in the engine's bundle, not in the reference.
   'released-fht-not-in-reference': (row, values, field) => {
     if (row.corpus !== 'fht-v0.7.0') return false;
-    if (field === 'verdict') return values.js === 'invalid' && (values.engine === 'valid' || values.engine === 'unsupported');
+    // The engine's verdict must be the manifest's (unsupported is a rejection).
+    if (field === 'verdict') {
+      const matchesManifest = row.expected === 'valid' ? values.engine === 'valid' : values.engine === 'invalid' || values.engine === 'unsupported';
+      return values.js === 'invalid' && (values.engine === 'valid' || values.engine === 'unsupported') && matchesManifest;
+    }
     if (field === 'selection') return values.js?.type === 'FHR' && values.js?.rule === 'V5' && (values.engine === null || values.engine.type === 'FHT');
     return false;
   },
+  // Released FHT whose manifest verdict comes only from a C3 checked-fail claim
+  // against a parent file the suite does not publish: no single-file read can
+  // reach it, so the engine reads the file alone as valid. Acceptance declares
+  // the same vectors not-run (PARENT_FILES_REASON); --fht compares their claims.
+  'released-fht-c3-needs-parent-files': (row, values, field) =>
+    field === 'verdict' &&
+    row.corpus === 'fht-v0.7.0' &&
+    row.expected === 'invalid' &&
+    Array.isArray(row.parentLink) &&
+    row.parentLink.includes('checked-fail') &&
+    values.js === 'invalid' &&
+    values.engine === 'valid',
   // C3: the engine identifies a parent's type by reading it.
-  'parent-type-read-from-parent': (row) => row.kind === 'parent-links' && row.corpus === 'parent-links-fht-v0.7.0',
+  // Exactly one claim of exactly one vector: JavaScript checked-fail (the
+  // manifest's verdict), the engine not-checked; every other claim agrees.
+  'parent-type-read-from-parent': (row) => {
+    if (row.kind !== 'parent-links' || row.corpus !== PARENT_TYPE_CASE.corpus || row.id !== PARENT_TYPE_CASE.id) return false;
+    const { js: a, engine: b } = row.verdict;
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+    const differing = a.map((_, index) => index).filter((index) => a[index] !== b[index]);
+    return (
+      differing.length === 1 &&
+      a[differing[0]] === PARENT_TYPE_CASE.js &&
+      b[differing[0]] === PARENT_TYPE_CASE.engine &&
+      row.expected?.[differing[0]] === PARENT_TYPE_CASE.js
+    );
+  },
 });
 
 /**
