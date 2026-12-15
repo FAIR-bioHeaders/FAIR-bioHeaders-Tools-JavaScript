@@ -32,6 +32,9 @@ export const READERS = Object.freeze({
   gfa: Object.freeze({ state: 'native', container: 'gfa', reason: null }),
   'fhp-fasta': Object.freeze({ state: 'native', container: 'fasta', reason: null }),
   fhgff3: Object.freeze({ state: 'native', container: 'gff3', reason: null }),
+  // Released FHT (v0.7.0), read by the engine; the vectors are the v0.8.0
+  // fht-v0.7.0/ sub-suite (OD-2 (a), spec 001).
+  'fht-fasta': Object.freeze({ state: 'native', container: 'fasta', reason: null }),
   microdata: Object.freeze({
     state: 'not-run',
     container: undefined,
@@ -79,8 +82,21 @@ export function isRunnable(vector) {
  * @returns {string|null}
  */
 export function notRunReason(vector) {
-  return READERS[vector.format]?.state === 'not-run' ? READERS[vector.format].reason : null;
+  if (READERS[vector.format]?.state === 'not-run') return READERS[vector.format].reason;
+  if (Array.isArray(vector.parentLink) && vector.parentLink.some((link) => link.result === 'checked-fail')) return PARENT_FILES_REASON;
+  return null;
 }
+
+/**
+ * Why a released-FHT vector whose expected rejection is a C3 `checked-fail` is not
+ * scored by acceptance: the verdict depends on parent files that Specification
+ * v0.8.0 does not publish in `conformance/` (they live in the FHT development
+ * suite), and without a supplied parent a claim is `not-checked`, never a
+ * rejection. The parent-link differential reads them with their parents
+ * (`scripts/engine-differential.mjs --fht`, the `draft-lane` CI job).
+ */
+export const PARENT_FILES_REASON =
+  'C3 parent-link rejection: the expected verdict needs parent files that conformance/ at v0.8.0 does not publish; without a supplied parent a claim is not-checked, never a rejection; read with its parents by the parent-link differential (scripts/engine-differential.mjs --fht)';
 
 /**
  * The support value the capability matrix uses for a not-run format, kept

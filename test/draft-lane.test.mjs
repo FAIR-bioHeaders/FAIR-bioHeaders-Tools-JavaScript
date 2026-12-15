@@ -25,7 +25,8 @@ import { describe, it } from 'node:test';
 import { HeaderError } from '../src/errors.js';
 import { DRAFT_TYPES, citationIndex, draftEntry, draftSupport, draftWarning, loadDraft, verifyDraftBytes } from '../src/drafts.js';
 import { enabledDrafts, selectSchema } from '../src/selection.js';
-import { inspectBytes, validateRecord } from '../src/index.js';
+import { inspectBytes } from '../src/js-reader.js';
+import { validateRecord } from '../src/validate.js';
 import { verifyParentLinks, VERDICTS } from '../src/parent-links.js';
 import { buildSequenceFile, fhtRecord } from '../testutil/fixtures.mjs';
 

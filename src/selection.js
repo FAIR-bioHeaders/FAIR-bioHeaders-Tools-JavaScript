@@ -25,7 +25,7 @@
 import { HeaderError } from './errors.js';
 import { CURRENT_RELEASE, FHR1_RELEASE, describeSupport, releasesFor } from './registry.js';
 import { citationIndex, DRAFT_TYPES, draftEntry, draftWarning } from './drafts.js';
-import { RELEASED_TYPES, TYPES } from './types.js';
+import { REFERENCE_RELEASED_TYPES as RELEASED_TYPES, TYPES } from './types.js';
 
 const RAW_PREFIX = 'https://raw.githubusercontent.com/FAIR-bioHeaders/';
 /** The specification repository's current name and the name it held until #108. */

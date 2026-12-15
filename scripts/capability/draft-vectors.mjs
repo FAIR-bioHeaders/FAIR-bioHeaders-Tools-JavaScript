@@ -55,7 +55,7 @@ import { computeChecksum, digest } from '../../src/checksum.js';
 import { HeaderError } from '../../src/errors.js';
 import { draftEntry, draftSuitePin, verifyDraftBytes } from '../../src/drafts.js';
 import { verifySuitePin } from '../ci/suite-pin.mjs';
-import { decompress, inspectBytes } from '../../src/reader.js';
+import { decompress, inspectBytes } from '../../src/js-reader.js';
 import { selectSchema } from '../../src/selection.js';
 import { validateRecord } from '../../src/validate.js';
 import { VERDICTS } from '../../src/parent-links.js';

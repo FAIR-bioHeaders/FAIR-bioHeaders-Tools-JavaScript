@@ -100,12 +100,17 @@ function parseTap(tap) {
  * @returns {string|null} the vector id a test belongs to, when it does
  */
 function vectorIdOf(name) {
-  const match = /^([a-z0-9][a-z0-9.-]*) \((?:fasta|gfa|fhp-fasta|fhgff3|jsonld|microdata)(?:, expected (?:valid|invalid))?\)/.exec(name);
+  const match = /^([a-z0-9][a-z0-9.-]*) \((?:fasta|gfa|fhp-fasta|fhgff3|fht-fasta|jsonld|microdata)(?:, expected (?:valid|invalid))?\)/.exec(name);
   return match === null ? null : match[1];
 }
 
 const testFiles = discoverTestFiles();
-const manifest = JSON.parse(readFileSync(join(SUITE, 'manifest.json'), 'utf8'));
+const shared = JSON.parse(readFileSync(join(SUITE, 'manifest.json'), 'utf8'));
+// The released-FHT counterparts published inside conformance/ at v0.8.0 are
+// accounted exactly like the shared vectors (spec 001, OD-2): one test each,
+// skips only with a declared reason.
+const fhtSuite = JSON.parse(readFileSync(join(SUITE, 'fht-v0.7.0', 'manifest.json'), 'utf8'));
+const manifest = { vectors: [...shared.vectors, ...fhtSuite.vectors] };
 
 if (testFiles.length === 0) {
   console.error(`no test files found under ${relative(ROOT, TEST_DIR)}: the suite is empty, which is a failure and not a pass`);

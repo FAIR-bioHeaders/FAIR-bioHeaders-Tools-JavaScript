@@ -25,7 +25,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { inspectFile, stripFile } from '../../src/reader.js';
+import { inspectFile, stripFile } from '../../src/index.js';
 
 const BIN = process.env.FHR_TOOLKIT_BIN ?? null;
 if (BIN === null || !existsSync(join(BIN, 'fhr-fasta-validate'))) {
@@ -40,6 +40,8 @@ if (suites.length === 0) {
 }
 
 const COMMAND = { fasta: 'fhr-fasta', gfa: 'fhr-gfa', 'fhp-fasta': 'fhr-fasta', fhgff3: 'fhr-gff3' };
+// The released toolkit this compares against (0.12.0) reads FHT only as a draft,
+// so the released-FHT sub-suite (fht-v0.7.0/) is not compared here.
 const CONTAINER = { fasta: 'fasta', gfa: 'gfa', 'fhp-fasta': 'fasta', fhgff3: 'gff3' };
 const WORK = mkdtempSync(join(tmpdir(), 'fhr-crosscheck-'));
 
@@ -72,9 +74,9 @@ for (const suite of suites) {
         continue;
       }
     }
-    const reading = inspectFile(path, { container: CONTAINER[vector.format] });
+    const reading = await inspectFile(path, { container: CONTAINER[vector.format] });
     if (reading.valid !== toolkitSaysValid) {
-      if(byteQualified&&toolkitSaysValid&&!reading.valid&&reading.errors.some(x=>x.includes('R4:'))){
+      if(byteQualified&&toolkitSaysValid&&!reading.valid&&reading.diagnostics.some(d=>d.severity==='error'&&d.rule==='R4')){
         policyObserved.push(vector.id);
       }else problems.push(`${vector.id}: toolkit valid=${toolkitSaysValid}, this library valid=${reading.valid} (${reading.errors.join('; ')})`);
     }
@@ -83,7 +85,7 @@ for (const suite of suites) {
       const out = join(WORK, `${vector.id}.stripped`);
       execFileSync(join(BIN, `${prefix}-strip`), [path, out]);
       const theirs = new Uint8Array(readFileSync(out));
-      const ours = stripFile(path, { container: CONTAINER[vector.format] });
+      const ours = await stripFile(path, { container: CONTAINER[vector.format] });
       stripCompared += 1;
       if (theirs.length !== ours.length || !theirs.every((byte, index) => byte === ours[index])) {
         problems.push(`${vector.id}: strip differs (toolkit ${theirs.length} bytes, this library ${ours.length} bytes)`);

@@ -15,7 +15,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it } from 'node:test';
 
-import { CONTAINERS, DRAFT_TYPE_IDS, RELEASED_TYPES, SUPPORT, TYPES, TYPE_IDS, capability, capabilityRows, describeType, headerTypesByContainer } from '../src/types.js';
+import { CONTAINERS, DRAFT_TYPE_IDS, REFERENCE_RELEASED_TYPES, RELEASED_TYPES, SUPPORT, TYPES, TYPE_IDS, capability, capabilityRows, describeType, headerTypesByContainer } from '../src/types.js';
 import { DRAFT_TYPES } from '../src/drafts.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -26,9 +26,12 @@ const registry = JSON.parse(readFileSync(join(ROOT, 'conformance', 'manifest.jso
 describe('the type table', () => {
   it('names exactly the five types the family is built from', () => {
     assert.deepEqual([...TYPE_IDS], ['FHR', 'FHP', 'FHGFF3', 'FHT', 'FHGM']);
-    assert.deepEqual([...RELEASED_TYPES], ['FHR', 'FHP', 'FHGFF3']);
-    assert.deepEqual([...DRAFT_TYPE_IDS], ['FHT', 'FHGM']);
-    assert.deepEqual([...DRAFT_TYPES], ['FHT', 'FHGM'], 'the registry and the draft pin agree on which drafts exist');
+    assert.deepEqual([...RELEASED_TYPES], ['FHR', 'FHP', 'FHGFF3', 'FHT'], 'FHT is released since v0.7.0 and read by the engine (OD-2 (a))');
+    assert.deepEqual([...REFERENCE_RELEASED_TYPES], ['FHR', 'FHP', 'FHGFF3'], 'the JavaScript reference knows no released FHT');
+    assert.deepEqual([...DRAFT_TYPE_IDS], ['FHGM']);
+    assert.deepEqual([...DRAFT_TYPES], ['FHT', 'FHGM'], 'the V7 lane still pins both historical drafts');
+    assert.equal(TYPES.FHT.draftLane.citation, drafts.drafts.FHT.citation, 'released FHT keeps its V7 draft lane');
+    assert.equal(TYPES.FHR.draftLane, null);
   });
 
   it('agrees with schemas/provenance.json about what is released, contract for contract', () => {
@@ -49,8 +52,8 @@ describe('the type table', () => {
     }
   });
 
-  it('gives every draft a pin and no release shape', () => {
-    for (const type of DRAFT_TYPE_IDS) {
+  it('gives every pinned draft a pin and no release shape of its own', () => {
+    for (const type of DRAFT_TYPES) {
       const row = drafts.drafts[type];
       assert.equal(row.status, 'draft', `${type} must be labelled draft`);
       assert.equal(row.releaseTag, null, `${type} has no release tag`);
@@ -60,7 +63,7 @@ describe('the type table', () => {
       assert.match(row.commit, /^[0-9a-f]{40}$/);
       assert.ok(row.citation.startsWith('https://raw.githubusercontent.com/FAIR-bioHeaders/'), 'V7 recognises only a raw-main citation');
       assert.ok(row.citation.endsWith(row.sourcePath), 'the citation names the file it pins');
-      assert.equal(TYPES[type].citation, row.citation);
+      assert.equal(TYPES[type].citation ?? TYPES[type].draftLane.citation, row.citation);
     }
   });
 
@@ -79,15 +82,16 @@ describe('the type table', () => {
 });
 
 describe('the container table', () => {
-  it('is exactly the pre-lane table when no lane is requested', () => {
-    assert.deepEqual(headerTypesByContainer(), { fasta: ['FHR', 'FHP'], gfa: ['FHR'], gff3: ['FHGFF3'] });
+  it('holds released FHT in FASTA; the reference view is exactly the pre-lane table when no lane is requested', () => {
+    assert.deepEqual(headerTypesByContainer(), { fasta: ['FHR', 'FHP', 'FHT'], gfa: ['FHR'], gff3: ['FHGFF3'] });
     assert.deepEqual(headerTypesByContainer([]), headerTypesByContainer());
+    assert.deepEqual(headerTypesByContainer([], { reference: true }), { fasta: ['FHR', 'FHP'], gfa: ['FHR'], gff3: ['FHGFF3'] });
   });
 
-  it('widens only the container the opened draft lives in', () => {
-    assert.deepEqual(headerTypesByContainer(['FHT']), { fasta: ['FHR', 'FHP', 'FHT'], gfa: ['FHR'], gff3: ['FHGFF3'] });
-    assert.deepEqual(headerTypesByContainer(['FHGM']), { fasta: ['FHR', 'FHP'], gfa: ['FHR'], gff3: ['FHGFF3'] }, 'FHGM is not a header type, so no container gains one');
-    assert.deepEqual(headerTypesByContainer(['FHT', 'FHGM']), { fasta: ['FHR', 'FHP', 'FHT'], gfa: ['FHR'], gff3: ['FHGFF3'] });
+  it('widens the reference view only in the container the opened draft lives in', () => {
+    assert.deepEqual(headerTypesByContainer(['FHT'], { reference: true }), { fasta: ['FHR', 'FHP', 'FHT'], gfa: ['FHR'], gff3: ['FHGFF3'] });
+    assert.deepEqual(headerTypesByContainer(['FHGM'], { reference: true }), { fasta: ['FHR', 'FHP'], gfa: ['FHR'], gff3: ['FHGFF3'] }, 'FHGM is not a header type, so no container gains one');
+    assert.deepEqual(headerTypesByContainer(['FHT', 'FHGM'], { reference: true }), { fasta: ['FHR', 'FHP', 'FHT'], gfa: ['FHR'], gff3: ['FHGFF3'] });
   });
 
   it('names every container it can return', () => {
@@ -132,9 +136,9 @@ describe('the capability matrix', () => {
       }
     }
     // The shared manifest still counts these formats, so the not-run claim is about
-    // this build, not about the suite: 63 vectors exist and none is scored here.
+    // this build, not about the suite: 65 vectors exist at v0.8.0 and none is scored here.
     const notRun = registry.vectors.filter((vector) => vector.format === 'jsonld' || vector.format === 'microdata');
-    assert.equal(notRun.length, 63);
+    assert.equal(notRun.length, 65);
   });
 
   it('gives the released sequence containers the full native reading path', () => {
@@ -146,6 +150,12 @@ describe('the capability matrix', () => {
         }
       }
     }
+  });
+
+  it('runs FHT C3 in JavaScript and says so', () => {
+    const cell = capability('FHT', 'verifyParentLinks', 'fasta');
+    assert.equal(cell.support, SUPPORT.native);
+    assert.match(cell.reason, /in JavaScript/);
   });
 
   it('marks a draft reading as draft, never as native', () => {

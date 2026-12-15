@@ -22,7 +22,7 @@ import { describe, it } from 'node:test';
 
 import { MODELS_KEY, VERDICTS, admitsExtensionFields, checkFhgmModels, fhgmRuleCoverage } from '../src/fhgm.js';
 import { indexGff3FeatureRows } from '../src/features.js';
-import { inspectBytes, inspectStream } from '../src/reader.js';
+import { inspectBytes, inspectStream } from '../src/js-reader.js';
 import { draftEntry } from '../src/drafts.js';
 import { buildFhgff3File, buildRawFasta, fhgmHeader, fhgmRecord } from '../testutil/fixtures.mjs';
 

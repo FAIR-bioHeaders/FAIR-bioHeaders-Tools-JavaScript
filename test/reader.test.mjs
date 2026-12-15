@@ -11,7 +11,7 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import { describe, it } from 'node:test';
 
 import { computeChecksum } from '../src/checksum.js';
-import { containerOf, inspectBytes, inspectFile, stripBytes } from '../src/reader.js';
+import { containerOf, inspectBytes, inspectFile, stripBytes } from '../src/js-reader.js';
 import { MINIMAL_FHR_LINES, buildFhgff3File, buildRawFasta, buildSequenceFile, fhgmHeader, fhtRecord } from '../testutil/fixtures.mjs';
 
 const bytes = (text) => new TextEncoder().encode(text);
