@@ -80,10 +80,13 @@ maintainer action and has not happened; `npm view fair-bioheaders` returned 404
 (name unclaimed) on 2026-11-14, re-verified against the npm registry on
 2026-11-20 (both `fair-bioheaders` and `@fair-bioheaders/javascript` still
 404), and no ownership of that name is asserted here.
-Until then, install from the repository:
+Until then, install from the repository. Pin the exact tested revision in
+automation; omit the fragment to follow the default branch. This installs the
+wrapper from Git and its exact-pinned `@fair-bioheaders/core` 0.9.0 dependency
+from npm:
 
 ```sh
-npm install github:FAIR-bioHeaders/FAIR-bioHeaders-Tools-JavaScript
+npm install 'git+https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Tools-JavaScript.git#e5b52cb6ff78720d6c5b743d266c5a9ad4720468'
 ```
 
 Requires Node.js 20 or later (`node:crypto`'s `sha512-256`, `node:test` for the
