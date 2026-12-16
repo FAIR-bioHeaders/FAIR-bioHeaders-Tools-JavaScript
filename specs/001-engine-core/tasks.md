@@ -26,7 +26,7 @@
 
 ## Phase 3: User Story 1 - check a file with the engine (P1)
 
-- [ ] T009 [US1] Rename `src/reader.js` to `src/js-reader.js` (JavaScript reading: V7 lane and differential reference); update imports in tests and scripts.
+- [x] T009 [US1] Rename `src/reader.js` to `src/js-reader.js` (JavaScript reading: V7 lane and differential reference); update imports in tests and scripts.
 - [x] T010 [US1] New `src/reader.js`: async `inspectBytes`, `inspectFile`, `inspectStream`, `validateMetadata` on `verify`/`stream`/`validate`, explicit containers, Reading v2, R13 precision warning from `report.json` (FR-011), `drafts` routed to the JavaScript lane with `backend: 'javascript-v7-lane'`.
 - [x] T011 [US1] `src/index.js`: async-first exports; rule-level helpers removed from the public API; `load`, `EngineError`, `StripRejected` added.
 - [x] T012 [US1] `test/conformance.test.mjs`: one test per vector of the 319-vector suite and of the 93 `fht-v0.7.0` vectors through the engine path (JSON-LD/microdata declared not-run); `scripts/check-test-report.mjs` accounts both manifests.
