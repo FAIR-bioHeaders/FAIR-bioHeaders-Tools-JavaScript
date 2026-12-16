@@ -59,7 +59,7 @@
 
 - [x] T025 README.md, AGENTS.md, docs/CONFORMANCE.md, docs/USAGE.md, docs/GETTING-STARTED.md, docs/CAPABILITY.md, docs/CONTAINER.md, SECURITY.md, llms.txt, package.json description, skill, Dockerfile comments: no remaining "no WebAssembly / independent of the Rust core" claim; async API; counts.
 - [x] T026 List the out-of-repository follow-ups for the PR body (Specification `docs/REPOSITORY-CONTEXT.md` row, website `_pages/tools-javascript.md`, Tools spec 017 T015 status).
-  - FAIR-bioHeaders-Specification `docs/REPOSITORY-CONTEXT.md`: the FAIR-bioHeaders-Tools-JavaScript row ("Independent JavaScript implementation." / "Does not use the Rust backend.") and the Tools row ("Consumers are Python/R/Julia/Perl") predate this feature; AGENTS.md here keeps the copied row verbatim with a dated note.
+  - FAIR-bioHeaders-Specification `docs/REPOSITORY-CONTEXT.md`: the FAIR-bioHeaders-Tools-JavaScript row ("Independent JavaScript implementation." / "Does not use the Rust backend.") and the Tools row ("Consumers are Python/R/Julia/Perl") predated this feature; when T026 was written, AGENTS.md here kept the copied row verbatim with a dated note. On 2026-12-16, after PR #36 and Specification PR #327, this repository's AGENTS.md rows and source pointer were synced to Specification source commit `e88002f1` (PR #37).
   - fair-bioheaders.github.io `_pages/tools-javascript.md`: its synchronous `inspectFile` example and any "native JavaScript, no WebAssembly" wording.
   - FAIR-bioHeaders-Tools `specs/017-wasm-core/tasks.md` T015 (JavaScript consumer): status once this branch is merged.
   - FAIR-bioHeaders-Tools: the FHGM engine gaps (prepared as a note outside the repository) for T029.
