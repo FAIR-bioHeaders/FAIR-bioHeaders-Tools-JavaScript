@@ -39,7 +39,10 @@ product line and there is no SLA to quote.
 
 ## What this build already refuses, and what it does not
 
-Refused by design, each with a rule id from the shared specification: duplicate
+The checks below run in the shared engine, `@fair-bioheaders/core` (the
+FAIR-bioHeaders-Tools Rust core as WebAssembly, exact-pinned), and in the
+JavaScript rule-V7 lane for a caller that opens it. Refused by design, each with a
+rule id from the shared specification: duplicate
 mapping keys, anchors, aliases and merge keys (R8); a mapping key that is not a
 string (`1:`, `~:`, `true:`), because metadata is a JSON object; explicit YAML
 tags, and any plain scalar the two YAML dialects read differently (R12);
@@ -53,16 +56,17 @@ Not provided, and not claimed:
 - **No authentication of any kind.** A checksum covers bytes; it does not identify
   an author and is not a signature. `docs/FORMAT.md` says so, and nothing here adds
   a trust signal. A file that verifies is a well-formed file, not a trustworthy one.
-- **Memory is bounded by the header, decompression in memory by a limit.** Every
-  reader scans the input once and keeps only the header lines, which the limits
-  above bound; the rest is hashed as it passes. The in-memory readers decompress
-  gzip/BGZF input up to `maxDecompressedBytes` (1 GiB by default) and report a
-  `limits` error beyond it, so a small gzip file that inflates to gigabytes is a
-  finding, not a crash. The streaming readers (`inspectFileAsync`,
-  `inspectStream`, `stripFileTo`) hold no decompressed output and take as long as
-  the input takes: bound their input yourself if time matters. `stripBytes` and
-  `stripFile` still return the whole stripped file as one buffer.
-- **No sandbox claim.** Parsing untrusted YAML is confined to `js-yaml`'s core
+- **Memory is bounded by the header.** The engine scans the input once and keeps
+  only the header lines, which the limits above bound (beyond them the outcome is
+  `limit`); the rest is hashed as it passes. The file and stream readers feed it
+  1 MiB chunks and decompress gzip/BGZF as they go, holding no decompressed output,
+  and take as long as the input takes: bound their input yourself if time or a
+  highly compressible input matters. `stripBytes` and `stripFile` return the whole
+  stripped file as one buffer; `stripFileTo` streams.
+- **No sandbox claim.** The engine runs inside a WebAssembly instance, which
+  bounds its memory access to its own linear memory; that is not a claim about the
+  correctness of its parsing. In the JavaScript lane, parsing untrusted YAML is
+  confined to `js-yaml`'s core
   schema with aliases refused and depth and node counts bounded; that is a design
   choice against the billion-laughs class of input, not a proof. `__proto__` keys are
   held as own data properties by `js-yaml` 5.5.0, so no object's prototype changes.
@@ -81,8 +85,15 @@ Not provided, and not claimed:
 
 ## Hardening notes for maintainers
 
-- Dependencies are exact pins (`ajv` 8.20.0, `ajv-formats` 3.0.1, `js-yaml` 5.5.0)
-  with `package-lock.json` committed, and CI installs with `npm ci --ignore-scripts`.
+- Dependencies are exact pins (`@fair-bioheaders/core` 0.9.0, `ajv` 8.20.0,
+  `ajv-formats` 3.0.1, `js-yaml` 5.5.0) with `package-lock.json` committed, and CI
+  installs with `npm ci --ignore-scripts`. The engine is also pinned by
+  `.github/engine-pin.json` (npm integrity, Wasm interface, engine and ABI version,
+  `.wasm` SHA-256, Tools commit `0775c13938aec9081d613eb976de7e9775bf2f3c`):
+  `npm run check:engine-pin` checks the installed package, the engine refuses to
+  load a build that differs (`EngineError`), and CI's `engine-provenance` job
+  checks the npm registry signatures, the release tarball against the integrity
+  and the GitHub build attestation.
   A dependency bump is a reviewed change, not a renovate merge: `js-yaml`'s tag
   resolution and `ajv`'s strict mode have both already been shown to change
   conformance outcomes for this specification (see

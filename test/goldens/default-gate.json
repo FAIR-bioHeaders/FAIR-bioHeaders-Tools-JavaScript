@@ -1,216 +1,217 @@
 {
-  "goldenVersion": 1,
-  "description": "Per-vector digest of the default reading path (no draft lane requested), computed by scripts/golden-default-off.mjs from the public API. test/default-gate.test.mjs refuses any difference: rule V7 keeps the lane from changing default behaviour, and this file is how that is proved rather than asserted.",
-  "aggregate": "cefb059e520e76fe49321e3015b525f68e883429f0bbf88cbed5beb0ae503baf",
+  "goldenVersion": 2,
+  "path": "engine",
+  "description": "Per-vector digest of the default reading path (no draft lane requested) of the public API, which runs in the engine (@fair-bioheaders/core, .github/engine-pin.json), over conformance/ and conformance/fht-v0.7.0/ at Specification v0.8.0 and the three examples. Computed by scripts/golden-default-off.mjs; test/default-gate.test.mjs refuses any difference. Regenerated for spec 001 (engine core), its own commit.",
+  "aggregate": "52fe2b07e1ab0eff9b1448db879d87e3c1ea1bf618bde22c6ad0c35e5e4ac23d",
   "counts": {
-    "vectors": 291,
+    "vectors": 412,
     "examples": 3
   },
   "vectors": [
     {
       "id": "fasta-lf",
       "format": "fasta",
-      "digest": "cb30b418d21d4e0a99d6db7b652528e1151b2b6812f7aaedcdbeec24b367d575"
+      "digest": "f4c60e24e6bc9de7aea41774914c4a4448635d39502e7e83a3df202334cb1d7f"
     },
     {
       "id": "fasta-crlf",
       "format": "fasta",
-      "digest": "7c4a8028879331c58c15b8a65d99c4c49bc4195bccdd7790a2b4db6d2f9c453a"
+      "digest": "351929ada253b7c09e6e95408a9b52f537dae398d2ec9b6406475d11405576b9"
     },
     {
       "id": "fasta-cr",
       "format": "fasta",
-      "digest": "5f1dce21db8d4ccac3e1b06a7c48d3637381cba231d21680dd2db56e964c6b13"
+      "digest": "2e86ed5f61897a5c8c36b9f6aaa25ae04be4422f9333485c5405fc6422cd4c72"
     },
     {
       "id": "fasta-mixed-endings",
       "format": "fasta",
-      "digest": "d9db130ce9d8606562bc8e3d9b7e9171ac9f1b1b8f86745b59b089785e5ba149"
+      "digest": "8ddeec8d9735cc5a51396f7bcd1c19e9164dc1c0fc612e6d49c717b847b232f3"
     },
     {
       "id": "fasta-no-final-newline",
       "format": "fasta",
-      "digest": "048324f0979d03ca739232896e7f9eed73d73524b489973f15a4124b2f3a6b28"
+      "digest": "f5c381831ce4437518b21cc74c06d4aa8146be01d6d580e89affafee20e34094"
     },
     {
       "id": "fasta-comments-and-blank-lines",
       "format": "fasta",
-      "digest": "d0c9404ea4bab21be1e2f850df78d803a90d6256cba1cdfce1ae68f22078040a"
+      "digest": "5f7f2e36519eae46b0646794719735bd535290ab1b9afe45279eaf7b00a719e2"
     },
     {
       "id": "fasta-root-indented",
       "format": "fasta",
-      "digest": "3316fc329343fd5d0c653651c4dc7e11af352cbad2f9d2741ffb6c79ed89742c"
+      "digest": "ee50ed06436e246f41720943c2245810147090b55ed179037ad0592579f5c498"
     },
     {
       "id": "fasta-space-before-colon",
       "format": "fasta",
-      "digest": "cb30b418d21d4e0a99d6db7b652528e1151b2b6812f7aaedcdbeec24b367d575"
+      "digest": "f4c60e24e6bc9de7aea41774914c4a4448635d39502e7e83a3df202334cb1d7f"
     },
     {
       "id": "fasta-nested-checksum",
       "format": "fasta",
-      "digest": "e1efe1338b35e7674d3d5df46543be92e6a64627bd5dea4e5034f71573549cd2"
+      "digest": "3d2e0be3964462aa3c432f176dd005db4c181c704a5c9f79f7835c363a1775dc"
     },
     {
       "id": "fasta-quoted-value",
       "format": "fasta",
-      "digest": "cb30b418d21d4e0a99d6db7b652528e1151b2b6812f7aaedcdbeec24b367d575"
+      "digest": "f4c60e24e6bc9de7aea41774914c4a4448635d39502e7e83a3df202334cb1d7f"
     },
     {
       "id": "fasta-checksum-trailing-spaces",
       "format": "fasta",
-      "digest": "cb30b418d21d4e0a99d6db7b652528e1151b2b6812f7aaedcdbeec24b367d575"
+      "digest": "f4c60e24e6bc9de7aea41774914c4a4448635d39502e7e83a3df202334cb1d7f"
     },
     {
       "id": "fasta-checksum-first",
       "format": "fasta",
-      "digest": "cb30b418d21d4e0a99d6db7b652528e1151b2b6812f7aaedcdbeec24b367d575"
+      "digest": "f4c60e24e6bc9de7aea41774914c4a4448635d39502e7e83a3df202334cb1d7f"
     },
     {
       "id": "fasta-non-utf8-outside-header",
       "format": "fasta",
-      "digest": "3e098d02944d55ac80a07c6fd6faf097ae2e935574bbe5e6d94aba1e279ebcbf"
+      "digest": "1f2d241041ff000afe5d7c746356f7a110c3c492f9673aa2624cfd8fa38a91ea"
     },
     {
       "id": "fasta-utf8-metadata",
       "format": "fasta",
-      "digest": "908a01ea99a5804ff512640705a76c56fda36fae2dba1319dbf89bea5e0a7e60"
+      "digest": "1f83bdc73f2f61577665de1becb0049358ac9f15aee825c4c8fddf1ea36dd91d"
     },
     {
       "id": "fasta-yaml-indicators-in-strings",
       "format": "fasta",
-      "digest": "5f16498a320586b32cde2453f398d685d3a117120b39215a855747b1648a3f7d"
+      "digest": "5974b5c0a7313a3ea472d238c956bf1a2233ce2e8dfb201511399444aa1003a0"
     },
     {
       "id": "fasta-yaml-portable-types",
       "format": "fasta",
-      "digest": "0bdc88d8d7c06390661a9174deae06450c3aae4bb256cd0fa6ebaef0fcd3f94f"
+      "digest": "fe20d16cb9cbcc04896d11f3f4ff31d40535b5f8678c7e3867e257e5b7f7e790"
     },
     {
       "id": "fasta-escaped-record-markers",
       "format": "fasta",
-      "digest": "86b78646ae8e93f90fa19214b8aec571c562fd3aea21e4ecdfd7962106a3f166"
+      "digest": "0fda427ebc47e00f5100a80f4f0f197d9f41496c407e6fe1c2b94ff55858d4e8"
     },
     {
       "id": "fasta-raw-record-markers",
       "format": "fasta",
-      "digest": "203232c053724a2c8838e0eba125a3de996edf43cb16428888735cd00782b3bc"
+      "digest": "08ac649e0e327e3209969ea668dceb3d0a9a2d0f585adf1e10aab9cec52f7f31"
     },
     {
       "id": "fasta-link-scheme-warning",
       "format": "fasta",
-      "digest": "a9d9dedad936d0fc79be69422919d334f354daf0fdd6a7d35832f1c690d44a51"
+      "digest": "10c6562bdbe727bffcbdc688c94986bc035841cc633b86f749439de1a3269716"
     },
     {
       "id": "gfa-lf",
       "format": "gfa",
-      "digest": "3a532e95e84c76e3af113ca8a1b6d2ac0259e6f5fde0fd4d2d633740f9c0e96c"
+      "digest": "5182343731c00c74a3107d0864ce96efdd1f710761478e57e20a14e5c4f50b3e"
     },
     {
       "id": "gfa-crlf",
       "format": "gfa",
-      "digest": "b1f508cc9093ce9ce535e1702bc5f0247daf0c4fd1f6ca4c27a72b00a347e0b8"
+      "digest": "5a766ee17dc7712b959ee65fb194b728e35a979a4c511442e32ca122eaec8b14"
     },
     {
       "id": "gfa-cr",
       "format": "gfa",
-      "digest": "aa2b25facd36f20ea8ced078f7c4dfc32a9c43751ad517dd75d21401e080fdf8"
+      "digest": "c60546825201de50a853868c9e84650477f9c9a0a202407d5798fdeab8ca87a9"
     },
     {
       "id": "gfa-mixed-endings",
       "format": "gfa",
-      "digest": "a72203d96082d0621533fba0a2f65ec17be585cea7abdb28c919d5a01705c931"
+      "digest": "19f1f63887f1614c7c6401a489e362f5f15e9ba448c229d9873a2365bef31dc4"
     },
     {
       "id": "gfa-no-final-newline",
       "format": "gfa",
-      "digest": "f37ef41af4e967a59945e48f87f739ffbe1363974b4c0d67eac21aa1bed14919"
+      "digest": "8b6b18b70866bb7cae96ba624dbaf6f631000f020cc174c2f6cc5455c7472ea2"
     },
     {
       "id": "gfa-comments-and-blank-lines",
       "format": "gfa",
-      "digest": "3d03f663997333abc098178a838a1ba1c0652be31d348ed2aae0e93d3ad3e2fb"
+      "digest": "e4e0a9816f1eb797c74c8af078e00d1155d14019da618906b9eab7d94fce3dfb"
     },
     {
       "id": "gfa-root-indented",
       "format": "gfa",
-      "digest": "42767979bfa143b78d9a83ee7cb1eb26dc9d7012f689dc0fb9466feaba4b4041"
+      "digest": "fed1da33bf3c7df60c3026dbde1d847f1f54a1485a7c69dd88b024dbe559f990"
     },
     {
       "id": "gfa-space-before-colon",
       "format": "gfa",
-      "digest": "3a532e95e84c76e3af113ca8a1b6d2ac0259e6f5fde0fd4d2d633740f9c0e96c"
+      "digest": "5182343731c00c74a3107d0864ce96efdd1f710761478e57e20a14e5c4f50b3e"
     },
     {
       "id": "gfa-nested-checksum",
       "format": "gfa",
-      "digest": "0f37d9202d3b1191cdadb039a7e8f9d09c021266642ffee770e625e6f0c40fb3"
+      "digest": "b49ef38610f06b9874c7664a2fe36d3d9eda7b01acd949121f92dd07ea3a573a"
     },
     {
       "id": "gfa-quoted-value",
       "format": "gfa",
-      "digest": "3a532e95e84c76e3af113ca8a1b6d2ac0259e6f5fde0fd4d2d633740f9c0e96c"
+      "digest": "5182343731c00c74a3107d0864ce96efdd1f710761478e57e20a14e5c4f50b3e"
     },
     {
       "id": "gfa-checksum-trailing-spaces",
       "format": "gfa",
-      "digest": "3a532e95e84c76e3af113ca8a1b6d2ac0259e6f5fde0fd4d2d633740f9c0e96c"
+      "digest": "5182343731c00c74a3107d0864ce96efdd1f710761478e57e20a14e5c4f50b3e"
     },
     {
       "id": "gfa-checksum-first",
       "format": "gfa",
-      "digest": "3a532e95e84c76e3af113ca8a1b6d2ac0259e6f5fde0fd4d2d633740f9c0e96c"
+      "digest": "5182343731c00c74a3107d0864ce96efdd1f710761478e57e20a14e5c4f50b3e"
     },
     {
       "id": "gfa-non-utf8-outside-header",
       "format": "gfa",
-      "digest": "1baece93383e988d3395f98dad7d31d4e88d4ea5b276d3aa043e30c29c9ff0f0"
+      "digest": "9749bec1ba2549c3f1497673bc16099ce7a3ba2b1bc18b05bc2d588a34bafb56"
     },
     {
       "id": "gfa-utf8-metadata",
       "format": "gfa",
-      "digest": "0586f08772d3761e46f341a44ff95829ad33349b15a2053d0d37fc5e34384466"
+      "digest": "5129bbb4854b9f4331cd547b8bf21d570e66a53ae7079655bc66ccbc750a6de8"
     },
     {
       "id": "gfa-yaml-indicators-in-strings",
       "format": "gfa",
-      "digest": "b245e8b7794a071b376f41d1240943538ce148a8848ede32cc6e52ce6b1102a5"
+      "digest": "39ddc1ec1f6eace2ec41b0b5e459aa3773b4494f5bc26bab6090ba9264f03da2"
     },
     {
       "id": "gfa-yaml-portable-types",
       "format": "gfa",
-      "digest": "94adb9c081d7f909a3a4bf243ccc2196e228a71b79c3a0d9a702ba81348c9137"
+      "digest": "d97d285fb42644aaf5a3aa2832a3c1330b0899ee5a044852394c554c9be1171d"
     },
     {
       "id": "fasta-gzip",
       "format": "fasta",
-      "digest": "cb30b418d21d4e0a99d6db7b652528e1151b2b6812f7aaedcdbeec24b367d575"
+      "digest": "f4c60e24e6bc9de7aea41774914c4a4448635d39502e7e83a3df202334cb1d7f"
     },
     {
       "id": "fasta-bgzf",
       "format": "fasta",
-      "digest": "cb30b418d21d4e0a99d6db7b652528e1151b2b6812f7aaedcdbeec24b367d575"
+      "digest": "f4c60e24e6bc9de7aea41774914c4a4448635d39502e7e83a3df202334cb1d7f"
     },
     {
       "id": "fasta-gzip-multimember",
       "format": "fasta",
-      "digest": "cb30b418d21d4e0a99d6db7b652528e1151b2b6812f7aaedcdbeec24b367d575"
+      "digest": "f4c60e24e6bc9de7aea41774914c4a4448635d39502e7e83a3df202334cb1d7f"
     },
     {
       "id": "gfa-gzip",
       "format": "gfa",
-      "digest": "3a532e95e84c76e3af113ca8a1b6d2ac0259e6f5fde0fd4d2d633740f9c0e96c"
+      "digest": "5182343731c00c74a3107d0864ce96efdd1f710761478e57e20a14e5c4f50b3e"
     },
     {
       "id": "gfa-bgzf",
       "format": "gfa",
-      "digest": "3a532e95e84c76e3af113ca8a1b6d2ac0259e6f5fde0fd4d2d633740f9c0e96c"
+      "digest": "5182343731c00c74a3107d0864ce96efdd1f710761478e57e20a14e5c4f50b3e"
     },
     {
       "id": "gfa-gzip-multimember",
       "format": "gfa",
-      "digest": "3a532e95e84c76e3af113ca8a1b6d2ac0259e6f5fde0fd4d2d633740f9c0e96c"
+      "digest": "5182343731c00c74a3107d0864ce96efdd1f710761478e57e20a14e5c4f50b3e"
     },
     {
       "id": "microdata-canonical",
@@ -353,204 +354,204 @@
       "digest": "a951ce944a70d3ea3309c141ae2dbf1208b6fdf7a584427c55b381406643a6b1"
     },
     {
-      "id": "fhp-fasta-lf",
+      "id": "fhp-fasta-lf-canonical-parent",
       "format": "fhp-fasta",
-      "digest": "667beecfba704a442d7c4d1ae29fd792e97d31d205d9321995a52318a2f97664"
+      "digest": "4d75ab492d44ce27752463f7bb51c8b09f6cb0807b936011787b8eb2acfeab20"
     },
     {
-      "id": "fhp-fasta-crlf",
+      "id": "fhp-fasta-crlf-canonical-parent",
       "format": "fhp-fasta",
-      "digest": "ab3117d0bdb4db1eb5fa369ea1e2436a607f4ebbb6cc9a28d89a163c2c4010ef"
+      "digest": "862e88c97b5ebf59bd70285a774b24661657fb25aa64b22de4d2bd7ccdc726e8"
     },
     {
-      "id": "fhp-fasta-no-final-newline",
+      "id": "fhp-fasta-no-final-newline-canonical-parent",
       "format": "fhp-fasta",
-      "digest": "d1ae92a98e2a6b73af81912b22b8d1670828a5e83b15516f6a628829885ee047"
+      "digest": "0cd2b894e0f77817ac4fed4dd69b60e20e2f2f87fb46983c9715aaa2757bcfeb"
     },
     {
-      "id": "fhp-fasta-comments-and-blank-lines",
+      "id": "fhp-fasta-comments-and-blank-lines-canonical-parent",
       "format": "fhp-fasta",
-      "digest": "97083939288ec589bbd557409df518d542e6f7bf04de54008ae2fa0a6d83b1f2"
+      "digest": "15cd98fd03ab8b1ddf0b82b642a8972f7064d2764cdcc470b8fd5e487ae2d10f"
     },
     {
-      "id": "fhp-fasta-escaped-record-markers",
+      "id": "fhp-fasta-escaped-record-markers-canonical-parent",
       "format": "fhp-fasta",
-      "digest": "ae13e35a8b1f01e6c768edda3c2968cbd922a85063ef77d2d19f6452feec1b56"
+      "digest": "7178d3c2cf2c5147021c0532028e2eedf154449444647ee69d3fe352523aa8b3"
     },
     {
-      "id": "fhp-fasta-gzip",
+      "id": "fhp-fasta-gzip-canonical-parent",
       "format": "fhp-fasta",
-      "digest": "667beecfba704a442d7c4d1ae29fd792e97d31d205d9321995a52318a2f97664"
+      "digest": "4d75ab492d44ce27752463f7bb51c8b09f6cb0807b936011787b8eb2acfeab20"
     },
     {
-      "id": "fhp-fasta-bgzf",
+      "id": "fhp-fasta-bgzf-canonical-parent",
       "format": "fhp-fasta",
-      "digest": "667beecfba704a442d7c4d1ae29fd792e97d31d205d9321995a52318a2f97664"
+      "digest": "4d75ab492d44ce27752463f7bb51c8b09f6cb0807b936011787b8eb2acfeab20"
     },
     {
       "id": "fhp-fasta-database-source",
       "format": "fhp-fasta",
-      "digest": "0bbf3209f86f6ced997a6428c5b13b38c6e7e8509dcdc9fb1ffddb67a9e3b247"
+      "digest": "a340708d5e19154daf60bf5d0b8926f81807752fe098b9292a600acb9b63288a"
     },
     {
-      "id": "fhp-fasta-mixed-sources",
+      "id": "fhp-fasta-mixed-sources-canonical-parent",
       "format": "fhp-fasta",
-      "digest": "2d96b642e54749bac0f5cb30745dfd8df6b3ad94aa6326b46a88c75bbc18ebd1"
+      "digest": "28e879403ce2b3ed63e2dae33753d36b9f20fcce68ead8333f4ff1b0d56a737b"
     },
     {
-      "id": "fhp-fasta-rich",
+      "id": "fhp-fasta-rich-canonical-parent",
       "format": "fhp-fasta",
-      "digest": "f281ef00179a71d53224cd03e8702f4984ed89f52fcab58d88422a08881dd9ba"
+      "digest": "4b4b5fc3fca4877cb3472236aabaf7c72ee23059a1cb35160849a0166ce823bd"
     },
     {
-      "id": "fhp-fasta-busco-lineage-dotted",
+      "id": "fhp-fasta-busco-lineage-dotted-canonical-parent",
       "format": "fhp-fasta",
-      "digest": "4af61fda5c9f419a2d89a1c2f39d03e82ccd694d7a327431b1c4d862fc4aba0b"
+      "digest": "65a92b1fd465199f9c085be2bdb3b1a2d5f6393f92c91008efcef9731b615653"
     },
     {
-      "id": "fhgff3-minimal-checksum-link",
+      "id": "fhgff3-minimal-checksum-link-canonical-parent",
       "format": "fhgff3",
-      "digest": "3bd4b7964b71fc642d8f55e883f1f4c64e69190b5f2f48d08f25b54dbb633897"
+      "digest": "dabcd3ab8346fc1337fd5bb882cef20eab62a75e805a14e3cc804f135da42777"
     },
     {
       "id": "fhgff3-minimal-reference-link",
       "format": "fhgff3",
-      "digest": "850ac00fcda22b18d3678075c7a191e1748186f0f114b2abe2efc55e85cd2d26"
+      "digest": "3a17acb044a64617f46ef7a6dfd727fa27f155eb6e754f7b1fe0932002c7a313"
     },
     {
-      "id": "fhgff3-both-links",
+      "id": "fhgff3-both-links-canonical-parent",
       "format": "fhgff3",
-      "digest": "b8505d7621670bd4c3344a8b5b6b7e2f3f628fe9af7db9216771ba65738e19a8"
+      "digest": "b7932e559dcac9c18ece03a41039ab4e7d5222a869749aa29cbe24e5270cfd32"
     },
     {
-      "id": "fhgff3-directives-interleaved",
+      "id": "fhgff3-directives-interleaved-canonical-parent",
       "format": "fhgff3",
-      "digest": "7f7348c6d10288311f153165423c3805e522703210d2520931488022db8ed724"
+      "digest": "4435bc84deb4b9e152a6bcec0fdcc09cde0e2acae93346fb5f996b20026640b6"
     },
     {
-      "id": "fhgff3-directives-after-header",
+      "id": "fhgff3-directives-after-header-canonical-parent",
       "format": "fhgff3",
-      "digest": "8e912b82bbe75789a3a62d25282aa93ce4c55477373b83491fa90061a9de929b"
+      "digest": "e2413243ac5dd7a6cf44405279c4f292c1a12e611b4f3f9b079cbd3d5617d3e1"
     },
     {
-      "id": "fhgff3-triple-hash-before-features",
+      "id": "fhgff3-triple-hash-before-features-canonical-parent",
       "format": "fhgff3",
-      "digest": "667ce14ab9e8510c1ea9197a71bd68e1c9ec321e8c0bdfaf0855d16510c7fe1a"
+      "digest": "3bc321c5ae9f4bd5566bd7ff3a2edf5d788a40490b128fa604853135f7fed4eb"
     },
     {
-      "id": "fhgff3-embedded-fasta",
+      "id": "fhgff3-embedded-fasta-canonical-parent",
       "format": "fhgff3",
-      "digest": "49893af272c5959fae2b4027ea66b2e40465b557e973a9c9781897fb403fb221"
+      "digest": "76cafb5404687da2bcc405cb1c7efd0297233d565b94c870504ee018288dc6c4"
     },
     {
-      "id": "fhgff3-header-only",
+      "id": "fhgff3-header-only-canonical-parent",
       "format": "fhgff3",
-      "digest": "803711266800e84eda81d1395ac1f19b67230aff7b49da09482cddd8dbce988a"
+      "digest": "f82ff9c880afb7635ac32a0fd3c86e813d4e36f3927726846d74fcd7fef0aba7"
     },
     {
-      "id": "fhgff3-version-3-1-26",
+      "id": "fhgff3-version-3-1-26-canonical-parent",
       "format": "fhgff3",
-      "digest": "6917d67b1dac44a1353cb9326e7bee6d5f80a602112db58888c39a5d99f25fda"
+      "digest": "34a403e65c9638d170cf16f0b99758da05c1ead302d78053beb8575f22cfd288"
     },
     {
-      "id": "fhgff3-version-3-trailing-whitespace",
+      "id": "fhgff3-version-3-trailing-whitespace-canonical-parent",
       "format": "fhgff3",
-      "digest": "16ec737063bfdb23f1afb34c7b116f60978733aa220b365703128b456787f6e5"
+      "digest": "28752d2880d0c1e286119dbcfa152168af9cd8643ea7558ce023178e88a69a7a"
     },
     {
-      "id": "fhgff3-crlf",
+      "id": "fhgff3-crlf-canonical-parent",
       "format": "fhgff3",
-      "digest": "70ebad646a051b8383bcdd4e419b2cca414d11f7ffe58f5552a7454c44edffd8"
+      "digest": "ec0b0aae70f1f13ae5fb508ed4faacca23501788879b0effecc709369fde3f8e"
     },
     {
-      "id": "fhgff3-gzip",
+      "id": "fhgff3-gzip-canonical-parent",
       "format": "fhgff3",
-      "digest": "3bd4b7964b71fc642d8f55e883f1f4c64e69190b5f2f48d08f25b54dbb633897"
+      "digest": "dabcd3ab8346fc1337fd5bb882cef20eab62a75e805a14e3cc804f135da42777"
     },
     {
-      "id": "fhgff3-bgzf",
+      "id": "fhgff3-bgzf-canonical-parent",
       "format": "fhgff3",
-      "digest": "3bd4b7964b71fc642d8f55e883f1f4c64e69190b5f2f48d08f25b54dbb633897"
+      "digest": "dabcd3ab8346fc1337fd5bb882cef20eab62a75e805a14e3cc804f135da42777"
     },
     {
-      "id": "fhgff3-nested-parent-checksum",
+      "id": "fhgff3-nested-parent-checksum-canonical-parent",
       "format": "fhgff3",
-      "digest": "eb3022d8980b78510c360389cfd5518b7444af50f5b2a3b661d11eacd3f028cc"
+      "digest": "f1e88f9e44167835d54088843d1ad5f18b7712773939ab44f8e1fc6b4f039773"
     },
     {
-      "id": "fhgff3-busco-lineage-dotted",
+      "id": "fhgff3-busco-lineage-dotted-canonical-parent",
       "format": "fhgff3",
-      "digest": "24cdb9df6a57f952df9d645d096d2bb13e7ef80a4cb46ec368051a8352440b3d"
+      "digest": "bc822810661d1d48647011e0d83366ad0efa8c7fac943d22057532c59d8445ce"
     },
     {
       "id": "fasta-schema-raw-main",
       "format": "fasta",
-      "digest": "a5832f270895629437cec010b758a3dbbea124510d7924b9d35ca6d3d671f05e"
+      "digest": "f4b490dcf07818d208315ff3d4d50dc0a01fd2eb9246e873fa6efb928e89cd25"
     },
     {
       "id": "fasta-schema-raw-main-version-1-0",
       "format": "fasta",
-      "digest": "80379be24efa52039039d5c218725b043b38180558ce4391787e7fe72cea3e86"
+      "digest": "0f2f68c1246fee58513fe9342df52980d97d833ad726cc5504287c850cfdee9a"
     },
     {
       "id": "fasta-schema-raw-main-version-1-integer",
       "format": "fasta",
-      "digest": "4ef4632452d42bd8535de26e54db3516d76341389191d63a5ae75ac3c07ec222"
+      "digest": "eee96b8cc1566f1fa3133216d9e84e8b144a37334983f020a563b79ff24a214e"
     },
     {
       "id": "fasta-schema-canonical-raw-main-version-1",
       "format": "fasta",
-      "digest": "b7a93feda305288f729c1cecf8418e5a093588c115c2b6c3498beecb0d3ab780"
+      "digest": "0aeeab1ec3cc9070000461e24e2374ceea48d9496fd6a8c1f97c26ce41813718"
     },
     {
       "id": "fasta-schema-raw-tag",
       "format": "fasta",
-      "digest": "ebc7f7fe0166a274951b7b0e200f3244f7ffa432faf0f0bba2fa6f3415d4e354"
+      "digest": "132e378dd2bacd284ed5b21126ea599168bb8aabda9901141eb4af5b020ba3b1"
     },
     {
       "id": "fasta-schema-w3id-trailing-slash",
       "format": "fasta",
-      "digest": "9f34de5e5f6c2cc9609359d85c4a0223b1742edce03203dd3e07512937f16a14"
+      "digest": "80f72c8fb624c20790cff368edfaa2b30b76cfef5e24d45452cf4a0c4ea84c03"
     },
     {
       "id": "fasta-schema-v0.3.1",
       "format": "fasta",
-      "digest": "35a8ab19a78dfe10a8962d38e92134e2df48c4b740bb544bb14f145c9110ccf3"
+      "digest": "ecd8ed2e6992ca7a7e090102ab89bb8f551f3dcd804f1be3b694d31fc1a5ae87"
     },
     {
       "id": "fasta-schema-other-value",
       "format": "fasta",
-      "digest": "dc929b5edfb0e377a093fcb0590378f0bf5d10699459089a88e7266873c02085"
+      "digest": "6921f864578829504bae3505499cda4ee54f37e95d7c1227152875f791e2acec"
     },
     {
       "id": "fasta-schema-canonical-raw-main",
       "format": "fasta",
-      "digest": "9919f71760b51ff0df1095a4fd1d0b511f2e431534e8f11f4fb8a19b4e61bcfc"
+      "digest": "4133c2397aab338030b76470bcbe39697a3ef64b24c1016e09a4e24d978d36b1"
     },
     {
       "id": "fasta-schema-canonical-raw-tag",
       "format": "fasta",
-      "digest": "87dc0ae75919662e5ae8cca15ecb6b1f2b12bf2e6307121f2f6c4cdecb0b9ff3"
+      "digest": "eb6e8e23702452ee3f8a96d2cd5a6d5d35e3b4747db72d34c2d162d5dc390cb7"
     },
     {
-      "id": "fhp-fasta-schema-canonical-raw-main",
+      "id": "fhp-fasta-schema-canonical-raw-main-canonical-parent",
       "format": "fhp-fasta",
-      "digest": "f919568b4305108602902ee6928215d536f79ae54864a53f2fef6d4cd9390af0"
+      "digest": "d95eb284af3204bfe4b5759dd17d7f0f063de2323c5ffabfc1fa191d43d723ac"
     },
     {
-      "id": "fhgff3-schema-canonical-raw-main",
+      "id": "fhgff3-schema-canonical-raw-main-canonical-parent",
       "format": "fhgff3",
-      "digest": "dab148d9efdb41b74d0b4d837c25b3f687e49938d6fa95dc7ed0386b9ac0548d"
+      "digest": "35417c312219ee3d699fd8b6a049346014b4d4f1580fbc1c629d543d5fd3c8c7"
     },
     {
-      "id": "fhp-fasta-schema-raw-tag",
+      "id": "fhp-fasta-schema-raw-tag-canonical-parent",
       "format": "fhp-fasta",
-      "digest": "610929b08f8eee6b3af75bfb7449ffb9524a252e12ec0a36c37d4cf0ab5ef2c4"
+      "digest": "3c84b98b1d3f1a2d047fca4c1d8cdfd44c3eba01cc08d481f803b8b11c61a50a"
     },
     {
-      "id": "fhgff3-schema-raw-main",
+      "id": "fhgff3-schema-raw-main-canonical-parent",
       "format": "fhgff3",
-      "digest": "b990e13c1a315f7a2463c4f5b32c355a1b33244601c2f4e1ee46fff860538e53"
+      "digest": "c30026189d9e8e088fab53aed6ea372825203555f65da204b3d4c22e8bfca3ac"
     },
     {
       "id": "microdata-schema-raw-main-version-1",
@@ -565,32 +566,32 @@
     {
       "id": "fasta-extension-fields",
       "format": "fasta",
-      "digest": "a45747338087801dfac601fe859351b4f1707c1ab9a2eb4db443300bbe5a56a1"
+      "digest": "3a8312ae4d8dc6a448dd81660fe981b9d91e58e0ff439380a323b11fbce75201"
     },
     {
       "id": "gfa-extension-fields",
       "format": "gfa",
-      "digest": "83b5389215c79308fee8d95eb575b08516d9c9566bb465e6653a288417d49ee8"
+      "digest": "e4d3626c753faa7e9bc1a75597dd6be6b303759aa40cc8ad582e6b3050e2d7e2"
     },
     {
       "id": "fasta-extension-fields-raw-main",
       "format": "fasta",
-      "digest": "9afd5041467f1356c2004486d7a5d295cd15f059f5dc876dc82a018b0a7ab0c6"
+      "digest": "4edae08342ce738dff994c9134466244979b8ce5059026beba706c137f4fdd3a"
     },
     {
       "id": "fasta-extension-named-like-standard-field",
       "format": "fasta",
-      "digest": "8e85a80d93a56353756790087952b0036b572532fa1c54d0a862c331901e5a54"
+      "digest": "2f0254658093707f564e5f2165bc34bfb72df85fc089715c09a0c5b4f61456aa"
     },
     {
-      "id": "fhp-fasta-extension-fields",
+      "id": "fhp-fasta-extension-fields-canonical-parent",
       "format": "fhp-fasta",
-      "digest": "bd943a1e0e517809f8add8d24da3a0e8b01b4911e92ea30ae89e66f076adc64a"
+      "digest": "be74900f9bb70e45221d46055874c1e1137d00abea39bbeeccef92952512e47f"
     },
     {
-      "id": "fhgff3-extension-fields",
+      "id": "fhgff3-extension-fields-canonical-parent",
       "format": "fhgff3",
-      "digest": "ebbdc75be3143a2b7ec75c1d3e1f04c6c6e64a661038f8527c743ef20562ee68"
+      "digest": "ca94152f708fd862a3e919736be32160a4e3974db8fc4420c88cdcccc6b6c683"
     },
     {
       "id": "jsonld-extension-fields-left-out",
@@ -603,374 +604,414 @@
       "digest": "dd63489d45d3dedf9c6d6fdbfe1d0f5181b6f7086e26af43f5c1c1e7c9529288"
     },
     {
+      "id": "fasta-extension-flow-mapping",
+      "format": "fasta",
+      "digest": "8b1e7056c6cbaab92189fddb565699112f9a952fb8143981162e3a50f0cb93d8"
+    },
+    {
+      "id": "fasta-wrapped-single-quoted-value",
+      "format": "fasta",
+      "digest": "0661ea389207c48e50ea88fd902233f6f95e94379831f60019dd1759c4528c5d"
+    },
+    {
+      "id": "fasta-wrapped-double-quoted-value",
+      "format": "fasta",
+      "digest": "c3d87cc01cdefdc5a393ff61a3a60c2403188977eef57fd0dc3c1111f0a0e839"
+    },
+    {
+      "id": "fasta-vital-stats-above-int32",
+      "format": "fasta",
+      "digest": "0fe1c559112ca0bb55a0b918a3de93377895003d3d0b4a45ddbaa879cea88e7d"
+    },
+    {
+      "id": "fhp-fasta-cr",
+      "format": "fhp-fasta",
+      "digest": "b41023bdf94e070581eeada0fb8dd6dfebdb2dd90ea6ba58da004c938fce7574"
+    },
+    {
+      "id": "fhp-fasta-mixed-endings",
+      "format": "fhp-fasta",
+      "digest": "f48f5e200667476c91166dfacd5b0cf984c7c5a6e13352989084f959aa9eab86"
+    },
+    {
+      "id": "fhgff3-cr",
+      "format": "fhgff3",
+      "digest": "4768f6af02754024d0ba117c5f171d3de985d640761dda821ee4b0b70406805a"
+    },
+    {
+      "id": "fhgff3-mixed-endings",
+      "format": "fhgff3",
+      "digest": "9885cf0c6aef97624ce150c6c89ff18b4b4cdcce00dbfc920911fa4f45f49659"
+    },
+    {
       "id": "fasta-tab-on-checksum-line",
       "format": "fasta",
-      "digest": "d1be040c16848c40bfd4f1c3d60af0fb268015ecf45a97d33bc7ab443b46657d"
+      "digest": "71a72b698bd703f6aeddba9294571d64bd1d5d132ac96f29d33e66b26846e2a8"
     },
     {
       "id": "fasta-crlf-normalized-checksum",
       "format": "fasta",
-      "digest": "7e9b7b298ded926cb2d9982c1baabedb93a10406da4b15c63dbac74969397085"
+      "digest": "de01a50e5dd2b61c603f10ec714f37dd473fe64d996ba74ad871f3811443e3e8"
     },
     {
       "id": "fasta-missing-checksum",
       "format": "fasta",
-      "digest": "185b71824208d2e8ff4eafece9b5edd2ff5dfac7e9fe8c514573fa69ef8420b1"
+      "digest": "427b606852e28c09424a65f98f2993215175ecc5629e6de6a54181edec6560a1"
     },
     {
       "id": "fasta-two-checksum-lines",
       "format": "fasta",
-      "digest": "628fc95fc7ce828a9e00e6f60a7d50e9bc67728a1a7ef8be1951d68bcef0a1c4"
+      "digest": "b64419ec220e5a8a7ed7119325214f061adeec71955c681b7926865cf49c0574"
     },
     {
       "id": "fasta-quoted-key",
       "format": "fasta",
-      "digest": "185b71824208d2e8ff4eafece9b5edd2ff5dfac7e9fe8c514573fa69ef8420b1"
+      "digest": "d3a081dd4dbfd1faf7f5954574b8efc38d958464a5e835d3a992e55ec978f42a"
     },
     {
       "id": "fasta-only-nested-checksum",
       "format": "fasta",
-      "digest": "185b71824208d2e8ff4eafece9b5edd2ff5dfac7e9fe8c514573fa69ef8420b1"
+      "digest": "da28aa4ac82f512f32f5242b9adaef9a95d22c1e5dfc8f9a75b9fdd763859b34"
     },
     {
       "id": "fasta-metadata-tampered",
       "format": "fasta",
-      "digest": "fac68bd831e0847e8bede23d59ca42412b14c04eb6eab37822421957d8a827ad"
+      "digest": "29071d29d3fdaa801efebecbc105c380aea2ab93353dd92b7c370e76862c56ee"
     },
     {
       "id": "fasta-sequence-tampered",
       "format": "fasta",
-      "digest": "a81e719084419a23817964f7075291b7883d20222b202bff3cdcddcbe76b6461"
+      "digest": "5902725b6f131b70fe83d1e7260598763aee67b0c519c53b8f321847b0626b81"
     },
     {
       "id": "fasta-checksum-terminator-hashed",
       "format": "fasta",
-      "digest": "47aa70349c36900f4859e131ca70ebc3711ab4da2124bd7e40f097e74b9f2d38"
+      "digest": "4802be032c32d7711b94a42b0a4dff411cab99afa5225677c27373ce42519723"
     },
     {
       "id": "fasta-comment-tampered",
       "format": "fasta",
-      "digest": "f33a45e1a3a0c54a4beb9537f3cbfaf09d092b73519ab7d510fa7f2db741491c"
+      "digest": "86491c9ed04b3ea09cb49db9f21ba9414df02679a9e52dcf63f7c95f0797e6f1"
     },
     {
       "id": "fasta-truncated-sha512",
       "format": "fasta",
-      "digest": "d5a46a4d90ef8886fc912b9e8229501821a84827a421d94360647ed94a8444d0"
+      "digest": "d173aad1c844889ecacf1631f6dda2ec121ae9e8dd25ee40dea57c4d478cf472"
     },
     {
       "id": "fasta-sha256",
       "format": "fasta",
-      "digest": "cbfc2883826817fa8d383b8b11ef2feeefa76a0642d2cf2b67953bf0001a4c11"
+      "digest": "f54401dbfe9eac30f018c20a7842ecff8f73b262b5ae0e2f70294171749e54d6"
     },
     {
       "id": "fasta-block-literal-checksum",
       "format": "fasta",
-      "digest": "d1be040c16848c40bfd4f1c3d60af0fb268015ecf45a97d33bc7ab443b46657d"
+      "digest": "f5719905ee9fccc4cc2676c38ff61e43d5f684bf675d6585e8d7a6119c6469dd"
     },
     {
       "id": "fasta-folded-checksum",
       "format": "fasta",
-      "digest": "d1be040c16848c40bfd4f1c3d60af0fb268015ecf45a97d33bc7ab443b46657d"
+      "digest": "c3f95e6e6c287117f5b681ca6c9d98fddf3cbff7728204bf3c7113e69b9c91af"
     },
     {
       "id": "fasta-continued-checksum",
       "format": "fasta",
-      "digest": "d1be040c16848c40bfd4f1c3d60af0fb268015ecf45a97d33bc7ab443b46657d"
+      "digest": "a46b214f3148a8b4449edeab298ef21895588b3780b80b69741f6fd23e88cb1a"
     },
     {
       "id": "fasta-quoted-continued-checksum",
       "format": "fasta",
-      "digest": "d1be040c16848c40bfd4f1c3d60af0fb268015ecf45a97d33bc7ab443b46657d"
+      "digest": "bce0a36bc668ced103df12eda77479839330c8b8e95ce430cbe4b7b15922eb0c"
     },
     {
       "id": "fasta-comment-on-checksum-line",
       "format": "fasta",
-      "digest": "d1be040c16848c40bfd4f1c3d60af0fb268015ecf45a97d33bc7ab443b46657d"
+      "digest": "40bf16152f27c52151ca9e37cdbab19942d95aa37c3afaa95a99760a727223e7"
     },
     {
       "id": "fasta-record-marker-on-checksum-line",
       "format": "fasta",
-      "digest": "d1be040c16848c40bfd4f1c3d60af0fb268015ecf45a97d33bc7ab443b46657d"
+      "digest": "8caae0245f0ad1338c29d9f458491abf47a60e53a610357a995683b39fb51c11"
     },
     {
       "id": "fasta-tagged-checksum",
       "format": "fasta",
-      "digest": "d1be040c16848c40bfd4f1c3d60af0fb268015ecf45a97d33bc7ab443b46657d"
+      "digest": "438457f66426201133900d50179b7d517b3efb7197de84302499ad0b03eb3404"
     },
     {
       "id": "fasta-noncanonical-checksum",
       "format": "fasta",
-      "digest": "d1be040c16848c40bfd4f1c3d60af0fb268015ecf45a97d33bc7ab443b46657d"
+      "digest": "9b0ecfd978e220ee9c63e1a9e9b6276d2bd91888dd5f4b7934f0907ccef50828"
     },
     {
       "id": "fasta-yaml-leading-zero",
       "format": "fasta",
-      "digest": "2475309e843e3c79413bd008594efd4556fde5e5b33bee700959f28811ab5ab3"
+      "digest": "f9c04636860b5d76c904862fc82ea814efd215d45223442490afe94f60f5ffb3"
     },
     {
       "id": "fasta-yaml-underscore",
       "format": "fasta",
-      "digest": "608a3732435941987cc4faf5b48c8928fc326c78722890bfd64fe19acc764b74"
+      "digest": "191d19625d2e8fac7151f4bf60b2f304d3db7ecde75ed042e8b15413574c3dea"
     },
     {
       "id": "fasta-yaml-sexagesimal",
       "format": "fasta",
-      "digest": "d85c0c82067bcdeaf81130cb996d274252d349712c5e37d89efbf7bba448cef9"
+      "digest": "d0aa756ccddc7c635786cef9c2fcdfe041b3d3a77b2250ab9ada46a54aa36613"
     },
     {
       "id": "fasta-yaml-boolean-word",
       "format": "fasta",
-      "digest": "da280e50f5cb009ff0d3bfdae45a98a2818214f7bb8c0708302908376ddba1df"
+      "digest": "94a7d8d335e9f329855e67c9b5bc9ba82c65ca523bce33b1e85e7cf22f8ec62d"
     },
     {
       "id": "fasta-yaml-tag",
       "format": "fasta",
-      "digest": "c394a104e02c048d72bd5ec9545e62a948c9888b065957a59585864c7c5cfe79"
+      "digest": "887fa2fbd627d88c06ade28d78950255a030e486d2781a3be544cffabfa1854d"
     },
     {
       "id": "fasta-u0085-in-header",
       "format": "fasta",
-      "digest": "cb67fd3d6d3460c67ab53ff9b3a983955aa4ee50431789744d6e93a00e31845f"
+      "digest": "649c321799ca142b1c7f2b89283da8574cc7b30558095b5c69e081176d7c7a20"
     },
     {
       "id": "fasta-u2028-in-header",
       "format": "fasta",
-      "digest": "cb67fd3d6d3460c67ab53ff9b3a983955aa4ee50431789744d6e93a00e31845f"
+      "digest": "82cfea6d23db64f2aa9423e7913d98533b7621820cdfdc50a6f6b305b6e6515f"
     },
     {
       "id": "fasta-u2029-in-header",
       "format": "fasta",
-      "digest": "cb67fd3d6d3460c67ab53ff9b3a983955aa4ee50431789744d6e93a00e31845f"
+      "digest": "9ea6a46cf6b1232511a89e249b53b984ee85ef68ebed852f8600e95cd8a687d0"
     },
     {
       "id": "fasta-non-utf8-header",
       "format": "fasta",
-      "digest": "f6d0cf29169721de1873cdead8e1e1874e67c9339faae14fc0fd53397f920725"
+      "digest": "d844d485f94810096f500f02ccfbae226b676c650192e19cfd921b527936138b"
     },
     {
       "id": "fasta-utf8-bom",
       "format": "fasta",
-      "digest": "85b84e175cfe70c7d79a173ab2407308153ae1b478d75fced9682e7a1ebbc4b0"
+      "digest": "59ce1c0b1db26e1a40e19ece094f3a7b41eff277174fc9a51fc864a63c283e95"
     },
     {
       "id": "fasta-duplicate-key",
       "format": "fasta",
-      "digest": "6949cff17bdf1cefc56e5cfda3ece448440c8094b97131166fec5838ac2c89cc"
+      "digest": "0a4854dfdb9855279c70653e4647fe059b9d17e0932342e39a7deb90126cddbc"
     },
     {
       "id": "fasta-yaml-anchor",
       "format": "fasta",
-      "digest": "1ebe579e48562e005726e863dc7de0ed9e6a5fbeaa136df48d812699e7e742ce"
+      "digest": "e1ea60ca60a76a40b05e07fe3c83baaf3b6bf36332ad78c57d110728aba705b8"
     },
     {
       "id": "fasta-yaml-alias",
       "format": "fasta",
-      "digest": "1ebe579e48562e005726e863dc7de0ed9e6a5fbeaa136df48d812699e7e742ce"
+      "digest": "5b6f05375fea6a69bf9ba35a5bbe9e1e6661235f61a9fb618196839ca26abb65"
     },
     {
       "id": "fasta-yaml-merge-key",
       "format": "fasta",
-      "digest": "2cfa9b2cdbaf1351081924e97fcf5cd9bc7057207b0d801dd4d0d51b141bea1d"
+      "digest": "6e11bf95f2b411a9909d2e6f7b1be0d7389f995e1cdc1f281f6d15dd6394f74f"
     },
     {
       "id": "fasta-fhr-line-after-sequence",
       "format": "fasta",
-      "digest": "55f2c300fc7bd7feaa3d6ffcf4b9f67caaf12f6690ed98affc2db850817f7524"
+      "digest": "f7f25f3610ddfa1b8722bf8b0eb9f7962443d63c028f84edcf902b82393d2d0a"
     },
     {
       "id": "fasta-concatenated",
       "format": "fasta",
-      "digest": "55f2c300fc7bd7feaa3d6ffcf4b9f67caaf12f6690ed98affc2db850817f7524"
+      "digest": "f7f25f3610ddfa1b8722bf8b0eb9f7962443d63c028f84edcf902b82393d2d0a"
     },
     {
       "id": "fasta-nan-vital-stats",
       "format": "fasta",
-      "digest": "eef78cc0c1ca0e0cef0f95c25bbad1777b3b109c09de25c08aeb4edd5bf48424"
+      "digest": "9c313aaa4bda692323aa48554a106cebca9a46d4b7766a554f6c331d4fa02fab"
     },
     {
       "id": "fasta-infinity-vital-stats",
       "format": "fasta",
-      "digest": "87fbf7bfbc7c9c89591bdeb8f0210eabc80d2e0e468e7e41600c4adfd1f25894"
+      "digest": "1383231e34a578a1b09c362d8ec1cd796e4883b93bd85ed7a286a041d9e31407"
     },
     {
       "id": "gfa-tab-on-checksum-line",
       "format": "gfa",
-      "digest": "10c04893dde15322f3d283267b5b6e382e8adab6b2786f5342947d458a5f322e"
+      "digest": "bfd845437e26e0e1add245e07c7a77af822c2503255b2dc36b03a88d412db5ed"
     },
     {
       "id": "gfa-crlf-normalized-checksum",
       "format": "gfa",
-      "digest": "2c292a0c89dd1685d6a264779b274d037b03793270df56df1001bf255c7b9013"
+      "digest": "ebab39f24df6fe92f5b99912609605fb2c488f716813bbc673825cb5292f16dd"
     },
     {
       "id": "gfa-missing-checksum",
       "format": "gfa",
-      "digest": "409471a8dcf4c3efad21d349e47a401f827706ef125c8fbf820c13fe448d31a8"
+      "digest": "e9735992342186331e6ad584c8e5c5cad7cec2205a05f1ef7f7f848d7efee62f"
     },
     {
       "id": "gfa-two-checksum-lines",
       "format": "gfa",
-      "digest": "b476dbbd044c13235c123a84cdc0dc45dec7721c3738f741a9a22c177cb82a53"
+      "digest": "f1e73dca764c979d0181bdc5bde64ad7adde8ba0658c0269f0e11cba62425285"
     },
     {
       "id": "gfa-quoted-key",
       "format": "gfa",
-      "digest": "409471a8dcf4c3efad21d349e47a401f827706ef125c8fbf820c13fe448d31a8"
+      "digest": "c6fdab19919932ad1ad552abbec0fad49c33f4bb2705139762be48564cba8e8b"
     },
     {
       "id": "gfa-only-nested-checksum",
       "format": "gfa",
-      "digest": "409471a8dcf4c3efad21d349e47a401f827706ef125c8fbf820c13fe448d31a8"
+      "digest": "e8ac4b90a14f3b4c3cbee1ecd15c32d95d7fe25ef5245d6389405aaaf3b3d4f7"
     },
     {
       "id": "gfa-metadata-tampered",
       "format": "gfa",
-      "digest": "da0d87cd1a673d2942905675d90fc5e1884f6224a6abc91501307501bd4b2048"
+      "digest": "f8b8797ae372302d6c2eca4785dc42a99d23b980e83cbdd7d0d3bf6606b7acfa"
     },
     {
       "id": "gfa-sequence-tampered",
       "format": "gfa",
-      "digest": "54e58657467cb58ebc8999f6e11258af5ad9c81f3158456e0e34c75520f783d5"
+      "digest": "4258b16d6a33a75d46dcb31d680ef245eb4cf8bad4e4a25880957c48838ec90d"
     },
     {
       "id": "gfa-checksum-terminator-hashed",
       "format": "gfa",
-      "digest": "0173d5ef30e2b17b27ea24e35e88f281c8f91b2f27342e875a0dec494f2c5ab2"
+      "digest": "08ed3040a41fb29ca176af3bb5f8eee6011e1c767f77b32e78cd13ed82a1a9e8"
     },
     {
       "id": "gfa-comment-tampered",
       "format": "gfa",
-      "digest": "52f19dc50e02cb4600426b3ebecdc86f0a4eec77aeed6386f574881b0cb33445"
+      "digest": "2c6055b08ad1d0de53d74dc551f7d9217c1b6f0bb23d59d7a89f3c133d4f4481"
     },
     {
       "id": "gfa-truncated-sha512",
       "format": "gfa",
-      "digest": "b46bd114df25580373bcabd7be4c0aae2cfe6c330cb368675f5d5fcc40337a96"
+      "digest": "439223520427c8fa1dc17978eac163de4e2d87fc8256bad47b007e7349927efb"
     },
     {
       "id": "gfa-sha256",
       "format": "gfa",
-      "digest": "4cfa0ca46a9eb967a822eaf6489364e26a3bab44ba4ff8cd325b06b47244f589"
+      "digest": "bef009c7baef1a940f19efd261187a1775243dfecef3648b8b04be914e6d4973"
     },
     {
       "id": "gfa-block-literal-checksum",
       "format": "gfa",
-      "digest": "10c04893dde15322f3d283267b5b6e382e8adab6b2786f5342947d458a5f322e"
+      "digest": "22d7f70b492b74890dddaedd12a5af8a334abbbad5e4c2b4c62c8a5baf9481b9"
     },
     {
       "id": "gfa-folded-checksum",
       "format": "gfa",
-      "digest": "10c04893dde15322f3d283267b5b6e382e8adab6b2786f5342947d458a5f322e"
+      "digest": "22d7f70b492b74890dddaedd12a5af8a334abbbad5e4c2b4c62c8a5baf9481b9"
     },
     {
       "id": "gfa-continued-checksum",
       "format": "gfa",
-      "digest": "10c04893dde15322f3d283267b5b6e382e8adab6b2786f5342947d458a5f322e"
+      "digest": "c4625f7d221ced17f664982428a06ecc83c3b0e6e40737d01fcf96cbda384b3a"
     },
     {
       "id": "gfa-quoted-continued-checksum",
       "format": "gfa",
-      "digest": "10c04893dde15322f3d283267b5b6e382e8adab6b2786f5342947d458a5f322e"
+      "digest": "bf67904ee9eb340419e8d51ab03ea2c67bf373dbf387ba3da5a3a03c3d77f11a"
     },
     {
       "id": "gfa-comment-on-checksum-line",
       "format": "gfa",
-      "digest": "10c04893dde15322f3d283267b5b6e382e8adab6b2786f5342947d458a5f322e"
+      "digest": "619ea01c5743746bdcafe39be1dc0bdff553816c0065d0ef542af66f74199566"
     },
     {
       "id": "gfa-tagged-checksum",
       "format": "gfa",
-      "digest": "10c04893dde15322f3d283267b5b6e382e8adab6b2786f5342947d458a5f322e"
+      "digest": "992157a44b421e17d3f059233cc33b35126a620bef8ebb0061648c9c211df29c"
     },
     {
       "id": "gfa-noncanonical-checksum",
       "format": "gfa",
-      "digest": "10c04893dde15322f3d283267b5b6e382e8adab6b2786f5342947d458a5f322e"
+      "digest": "83813a686ba83d53323c4b6b44fb9a8ce0cc90bf70d3ccfe84d70fb20557aaaf"
     },
     {
       "id": "gfa-yaml-leading-zero",
       "format": "gfa",
-      "digest": "cbb2f13136aa48f6d135d2566e94d6bc05acaca1fe7527e5630ed42b0a18e2e2"
+      "digest": "25c7564e69eec47f7ab39901be4faa8252f66fb1304de8f03abf0b632f96f584"
     },
     {
       "id": "gfa-yaml-underscore",
       "format": "gfa",
-      "digest": "3d3e344a3104304e7d50e354cea52d5b700a5392d83adf0f72397533a17555f1"
+      "digest": "414845da78f7f67ad2724cb7d6f0c14fd89f698ae454f3c6d09fe4d24d9f605e"
     },
     {
       "id": "gfa-yaml-sexagesimal",
       "format": "gfa",
-      "digest": "3d4d725f27090935d8dc4acc4655f8ee8cc7c2a88f4bbe448d77cc1d57b906f9"
+      "digest": "1d859aa2a805b9e443090bb25a7bd102bae3e083990336e9f6ee0619650abbe7"
     },
     {
       "id": "gfa-yaml-boolean-word",
       "format": "gfa",
-      "digest": "f03d8dd22f5b84a7689b2f91bb05c540c297c7ecf9c0f279d52461c4f60af22e"
+      "digest": "1124e8ac17f2e36c82d0dbd4b16b3aad44de799f88763b3cc04aff2032244025"
     },
     {
       "id": "gfa-yaml-tag",
       "format": "gfa",
-      "digest": "c1c1358fccd5a24edc33bcba564a14e3a4759f6b58513ff1278103998856bbd4"
+      "digest": "5bbdf48244517b4ce1f20a3999d105cc11096d713bd5b7d27af11125907183aa"
     },
     {
       "id": "gfa-u0085-in-header",
       "format": "gfa",
-      "digest": "18068aabb928c3542fc421ebb0e9c726815e752d1b220b4fcbab506b1d3e7aa9"
+      "digest": "38ead3175b32e0f9503d74a35536e7cdf7f40c4715fd690875f5336b4a8da03f"
     },
     {
       "id": "gfa-u2028-in-header",
       "format": "gfa",
-      "digest": "18068aabb928c3542fc421ebb0e9c726815e752d1b220b4fcbab506b1d3e7aa9"
+      "digest": "47034b713c5cda67cc4108508756f810698ecb1fdb172cb514e0cadec73dac3f"
     },
     {
       "id": "gfa-u2029-in-header",
       "format": "gfa",
-      "digest": "18068aabb928c3542fc421ebb0e9c726815e752d1b220b4fcbab506b1d3e7aa9"
+      "digest": "366d0cb1d4ad737a8c8012dce1aa8dc9ab7e67f506bb54d34c156dc2decae234"
     },
     {
       "id": "gfa-non-utf8-header",
       "format": "gfa",
-      "digest": "fb2f903a71c1e0a7b6bb5e4e054c7d42c89170b49d9bdb59c6d42fc78ec887db"
+      "digest": "e7296b62f6c6a3f1787174ea84a435bff8a1c2da3126185032bcd4dd04ca1e95"
     },
     {
       "id": "gfa-utf8-bom",
       "format": "gfa",
-      "digest": "745f0e5324b8bb4ead419fc0395a67daf0a48c5a22d8ea03dad98671a9940076"
+      "digest": "c4791a9b348a0a66c0d6e51a4cd22abc12eccfc9d5dd518dbb1b6381014934f2"
     },
     {
       "id": "gfa-duplicate-key",
       "format": "gfa",
-      "digest": "dc9770124e411a288fe8c4f27e99b9c0ce8e0e5131c037c707f4fde0fc3ff9d8"
+      "digest": "af1516833016c6196d63482898e2819ae077dee039f02fa2205aa0ccc0d86154"
     },
     {
       "id": "gfa-yaml-anchor",
       "format": "gfa",
-      "digest": "be1facd58eb8a86cfc3e19d43f3188e2ebf37c9d28e9e7a938118fd7cb412c1b"
+      "digest": "62a9408dd8b113c6eafcf1bd2b4f23b4c7755b8f6aa445decdccd9b48b5f42e8"
     },
     {
       "id": "gfa-yaml-alias",
       "format": "gfa",
-      "digest": "be1facd58eb8a86cfc3e19d43f3188e2ebf37c9d28e9e7a938118fd7cb412c1b"
+      "digest": "c6725d0eaa10e6bfc6c4e80ddcccb13c4edab8aaff723f9a3300467506d5455b"
     },
     {
       "id": "gfa-yaml-merge-key",
       "format": "gfa",
-      "digest": "40fc58b1adfc55eb5d57218d46e5c1ad49ee39b99d1e7f5caeb095a6dc93272c"
+      "digest": "b61c0bc9dbf07b59f5464ba8278107c371d72d55f0dc93e332b298f3bcb3fac5"
     },
     {
       "id": "gfa-fhr-line-after-sequence",
       "format": "gfa",
-      "digest": "8f46d5a2290001b07390632ed3785b30d72ba7989cf1dc595d6f258c0c82f8ad"
+      "digest": "f5acdca4da89897f0b8689166c7c727f373825cb97df779bc8c55b7b84a58c2a"
     },
     {
       "id": "gfa-concatenated",
       "format": "gfa",
-      "digest": "8f46d5a2290001b07390632ed3785b30d72ba7989cf1dc595d6f258c0c82f8ad"
+      "digest": "f5acdca4da89897f0b8689166c7c727f373825cb97df779bc8c55b7b84a58c2a"
     },
     {
       "id": "fasta-gzip-sequence-tampered",
       "format": "fasta",
-      "digest": "a81e719084419a23817964f7075291b7883d20222b202bff3cdcddcbe76b6461"
+      "digest": "5902725b6f131b70fe83d1e7260598763aee67b0c519c53b8f321847b0626b81"
     },
     {
       "id": "microdata-no-fhr-scope",
@@ -984,6 +1025,11 @@
     },
     {
       "id": "microdata-genome-only-in-nested-scope",
+      "format": "microdata",
+      "digest": "dd63489d45d3dedf9c6d6fdbfe1d0f5181b6f7086e26af43f5c1c1e7c9529288"
+    },
+    {
+      "id": "microdata-itemref",
       "format": "microdata",
       "digest": "dd63489d45d3dedf9c6d6fdbfe1d0f5181b6f7086e26af43f5c1c1e7c9529288"
     },
@@ -1108,344 +1154,374 @@
       "digest": "a951ce944a70d3ea3309c141ae2dbf1208b6fdf7a584427c55b381406643a6b1"
     },
     {
+      "id": "jsonld-direction-value",
+      "format": "jsonld",
+      "digest": "a951ce944a70d3ea3309c141ae2dbf1208b6fdf7a584427c55b381406643a6b1"
+    },
+    {
       "id": "jsonld-root-id",
       "format": "jsonld",
       "digest": "a951ce944a70d3ea3309c141ae2dbf1208b6fdf7a584427c55b381406643a6b1"
     },
     {
-      "id": "fhp-fasta-sequence-tampered",
+      "id": "fhp-fasta-busco-lineage-dotted-version-1-0-canonical-parent",
       "format": "fhp-fasta",
-      "digest": "f627d8bb9d69d4a37d68f0e664afdc02f7d7a0e9956c29d7c288644d11a439b5"
+      "digest": "4a33116ba16ce0ffee79c79f01aecb346fd9cff25caa1e75124799836a314ebf"
     },
     {
-      "id": "fhp-fasta-stop-normalized-checksum",
+      "id": "fhp-fasta-busco-lineage-dotted-version-1-1-canonical-parent",
       "format": "fhp-fasta",
-      "digest": "577e58654727dea30e881b2ef690b8ec95b71853aa73d6753bf1a9df95a04260"
+      "digest": "232795a84374dab63b4b5527b09c2a1b3062bfd9ce476a5a093d8def072c0bed"
     },
     {
-      "id": "fhp-fasta-case-normalized-checksum",
+      "id": "fhp-fasta-sequence-tampered-canonical-parent",
       "format": "fhp-fasta",
-      "digest": "dda3f45b4ac080f3b1e11183ebf2f21996b01e88e31f8f4a59a68f69a2e272ba"
+      "digest": "2bd897ab6a0f3d16fc97bdf6a5377c2d30b5df57b221a9771dbfbe2821f491f6"
     },
     {
-      "id": "fhp-fasta-two-checksum-lines",
+      "id": "fhp-fasta-stop-normalized-checksum-canonical-parent",
       "format": "fhp-fasta",
-      "digest": "628fc95fc7ce828a9e00e6f60a7d50e9bc67728a1a7ef8be1951d68bcef0a1c4"
+      "digest": "3bde00ecf8e71e57a87def3c328f3dcafaef7c00e837981ce229d8e9df7042f5"
     },
     {
-      "id": "fhp-fasta-header-after-record",
+      "id": "fhp-fasta-case-normalized-checksum-canonical-parent",
       "format": "fhp-fasta",
-      "digest": "96e0850b8438d1fa3750d03b051a9956fd7fbe70be0677777d696e0788e5e3c1"
+      "digest": "d82c43ad96d2f3f165bc11c662c79af154ac6f54a3d0ff916c11adcea2ad6a57"
     },
     {
-      "id": "fhp-fasta-missing-source-type",
+      "id": "fhp-fasta-two-checksum-lines-canonical-parent",
       "format": "fhp-fasta",
-      "digest": "17c441ba7f3202cfc2d181035eca50cb853f88217d20336549b14877dadd311c"
+      "digest": "7165f44e60cfa26a216589a8bce623501449112a07387eca9aebea17aa2b66f2"
     },
     {
-      "id": "fhp-fasta-curated-source-type",
+      "id": "fhp-fasta-header-after-record-canonical-parent",
       "format": "fhp-fasta",
-      "digest": "540cdbab6dbdf619be1d51c4df01735c0d3784d0b1a42206f7a3cb9a264e0106"
+      "digest": "b6c6372651886c0e5e8998a43cd5a7cc7243ffda5dbb2e06bef1c744d8046efb"
     },
     {
-      "id": "fhp-fasta-genome-key",
+      "id": "fhp-fasta-missing-source-type-canonical-parent",
       "format": "fhp-fasta",
-      "digest": "6141978cef73931ef446f8e933089e15a09b4bdd66b49c07514928c54a094491"
+      "digest": "8d1519bd24149e14170904eb0336a6d86281da1753d1e09918f9a22c1d950cf8"
+    },
+    {
+      "id": "fhp-fasta-curated-source-type-canonical-parent",
+      "format": "fhp-fasta",
+      "digest": "99528109d4f4496744f324305f18f514776a014b4194b04e48363ffd785fcf8a"
+    },
+    {
+      "id": "fhp-fasta-genome-key-canonical-parent",
+      "format": "fhp-fasta",
+      "digest": "75e0c6f6c7289619402b695ded00a103f66cdecbfaaecc8f2bd7ec883c47cd9c"
     },
     {
       "id": "fhp-fasta-derived-from-no-checksum",
       "format": "fhp-fasta",
-      "digest": "a51f3d000ba688dd14e0cfe8b452fb4b2db3d9d222a810aaa919422051f1aff4"
+      "digest": "d7d5f4655407bfad1b573832e9d8ef585629e69f42b909d828de8d9fb970d10b"
     },
     {
-      "id": "fhp-fasta-derived-from-bad-relationship",
+      "id": "fhp-fasta-derived-from-bad-relationship-canonical-parent",
       "format": "fhp-fasta",
-      "digest": "c87be854172dba0c2b97cc549ca258db3058165e1509824194a40a061d310afc"
+      "digest": "3b5e666ae766a2f5803667bee63abf12833ddc5c2a85b8af69a402ceda54f957"
     },
     {
-      "id": "fhp-fasta-source-without-name",
+      "id": "fhp-fasta-source-without-name-canonical-parent",
       "format": "fhp-fasta",
-      "digest": "9178fcd019cb77f0fe10131ef9f4127f30d4f5cb4863518c873a4945ad254208"
+      "digest": "42c668b1c0259f27b1fec870dc3460d13f084d1f7688376e287387be0405a023"
     },
     {
-      "id": "fhp-fasta-unused-genetic-code",
+      "id": "fhp-fasta-unused-genetic-code-canonical-parent",
       "format": "fhp-fasta",
-      "digest": "b8b41805b55d00e661641d08a0bc8d780d45b95443b626e40d0b55e9131791ad"
+      "digest": "633fd4a938feef155d96d0e8ee27158c4a9f248801dc00ff94e4749ee3d667e8"
     },
     {
-      "id": "fhp-fasta-busco-no-lineage-version",
+      "id": "fhp-fasta-busco-no-lineage-version-canonical-parent",
       "format": "fhp-fasta",
-      "digest": "5ecc245fd6702ac56ef6d8a546009cef161c07c79de0f5d0c6ccdf31d4e1aecf"
+      "digest": "c727a0610c8d4475d55122c9fe6f0bef04bc052b05633b4e2515ec76cb2d91a3"
     },
     {
-      "id": "fhp-fasta-busco-lineage-trailing-dot",
+      "id": "fhp-fasta-busco-lineage-trailing-dot-canonical-parent",
       "format": "fhp-fasta",
-      "digest": "f0fbd0b39de9b72ce4951db555231354e9cc9faf7e2ee1f0e63ab3dcf4d26bbc"
+      "digest": "dcfb5d71546a9ffad5bdd2cb0f4e63ee36751fd8b1c712b021e6477272445e08"
     },
     {
-      "id": "fhp-fasta-busco-lineage-leading-dot",
+      "id": "fhp-fasta-busco-lineage-leading-dot-canonical-parent",
       "format": "fhp-fasta",
-      "digest": "403336f0cbd79de2ca736e4d77922d3b55d7f88cb8fae8df32db2bb11986293b"
+      "digest": "f45c88232f99865faca485a3fe3f07a83f3cbda9266f2457e8569d4d15837088"
     },
     {
-      "id": "fhp-fasta-busco-lineage-letter-component",
+      "id": "fhp-fasta-busco-lineage-letter-component-canonical-parent",
       "format": "fhp-fasta",
-      "digest": "dc6529c1cf55e54f2072b933d5aefd5d8c1c517a7960593ede928b97cac611d5"
+      "digest": "083c6b867e740d78a041b434a5ea8a36f567734dc94650274bd05134860139e0"
     },
     {
-      "id": "fhp-fasta-busco-lineage-uppercase",
+      "id": "fhp-fasta-busco-lineage-uppercase-canonical-parent",
       "format": "fhp-fasta",
-      "digest": "73132c743566880f23e1303ed7cc6f7964113196e5608729e187b18f9f46b529"
+      "digest": "56e3a952e615934d58de3edba3d75351ad833d3385a19f1fd5916cdd6c290b90"
     },
     {
-      "id": "fhp-fasta-cites-fhr-schema",
+      "id": "fhp-fasta-pattern-trailing-newline-canonical-parent",
       "format": "fhp-fasta",
-      "digest": "ff18396bc86e03522e8a0a3609f46a9b12f4cd87831284eba8092ea845cdd799"
+      "digest": "9f84cf1608ed2f82b928cf63eba7d43d826428f23ef8d09eba56a8067c8aab35"
     },
     {
-      "id": "fhgff3-fasta-tampered",
-      "format": "fhgff3",
-      "digest": "1cc00fd51143f56a6cdb65be872b8ec8d96c8f7cc6e3511e96a1204c4c340a10"
+      "id": "fhp-fasta-cites-fhr-schema-canonical-parent",
+      "format": "fhp-fasta",
+      "digest": "122c60e0b16452cbc502c791860042c8927ba11e98e48e0eb3f547da1395b495"
     },
     {
-      "id": "fhgff3-two-checksum-lines",
+      "id": "fhgff3-busco-lineage-dotted-version-1-0-canonical-parent",
       "format": "fhgff3",
-      "digest": "0c1f69a1d1b550f9659bc48bc90501b9a0c8f1a8d3f548054b9b6c91312f0ab3"
+      "digest": "3071e4dd2beabbf987cabbc353b1b39a5d8ffde3db10d9e96121a033fa5aa89a"
     },
     {
-      "id": "fhgff3-header-after-feature",
+      "id": "fhgff3-busco-lineage-dotted-version-1-1-canonical-parent",
       "format": "fhgff3",
-      "digest": "48d4f70c712e2d19dae1abc15ff45b808c4ea8f4e683fc021fb23e03a56b75de"
+      "digest": "58580358d8d3886ec5d456c3f2541022b17e474d8d40375821f21603a6aedb93"
     },
     {
-      "id": "fhgff3-header-after-fasta",
+      "id": "fhgff3-fasta-tampered-canonical-parent",
       "format": "fhgff3",
-      "digest": "479d46a683788c4df3b5dec52a9c605c23f37b95e98467b8afef229d1df3eaad"
+      "digest": "e5a2a4e37f61df24a582ca7978a3257d305fe962a4c79a3ae243f2afde22a145"
     },
     {
-      "id": "fhgff3-concatenated",
+      "id": "fhgff3-two-checksum-lines-canonical-parent",
       "format": "fhgff3",
-      "digest": "db995c7a742274f5c7686033d04c437c77c7c837991797804bf5a38fa01f81c8"
+      "digest": "d1ba80cd2af89187d0b3021d952da4672d5424e1ef8e8ef927e07c769189d30e"
     },
     {
-      "id": "fhgff3-header-before-version",
+      "id": "fhgff3-header-after-feature-canonical-parent",
       "format": "fhgff3",
-      "digest": "cf153d680014412bb9639586b74b59ae8bb536a5c7e0e3da4f8b6bb427705107"
+      "digest": "fbf75b8b0b05a41283eb6d8156465c876c08b1454f2272c189d35381a8aff1e4"
     },
     {
-      "id": "fhgff3-version-30",
+      "id": "fhgff3-header-after-fasta-canonical-parent",
       "format": "fhgff3",
-      "digest": "d83e04292820bb0b57de25f4aef12bbdc500bb70f079e260bd539f074121e8f0"
+      "digest": "145be5de3a3efed86eb62a49c09cd22f09269eb71a2a6ed67d4141951951ff68"
     },
     {
-      "id": "fhgff3-version-3x",
+      "id": "fhgff3-concatenated-canonical-parent",
       "format": "fhgff3",
-      "digest": "2480b9ea5f51fa0a285e6ae05c559496b9f50d433ab657a6363cf53ccc1aed3f"
+      "digest": "dee64e38ca60dc9ecd04555c2d55da87f52a806c30d17c1366becd9328aac685"
     },
     {
-      "id": "fhgff3-version-3-1",
+      "id": "fhgff3-header-before-version-canonical-parent",
       "format": "fhgff3",
-      "digest": "121427d474dc9ff0625d62bc531edad774e8565dc843100c21d3a0c25e00297d"
+      "digest": "2bc709d67b7628042deff423f32aa0e262d619a161524ae8db114c20a3977138"
+    },
+    {
+      "id": "fhgff3-version-30-canonical-parent",
+      "format": "fhgff3",
+      "digest": "c0c62835f0647821f4cbb19ce6df8816357a750ef9349b46311fc7b9e6edbd6f"
+    },
+    {
+      "id": "fhgff3-version-3x-canonical-parent",
+      "format": "fhgff3",
+      "digest": "c0c62835f0647821f4cbb19ce6df8816357a750ef9349b46311fc7b9e6edbd6f"
+    },
+    {
+      "id": "fhgff3-version-3-1-canonical-parent",
+      "format": "fhgff3",
+      "digest": "c0c62835f0647821f4cbb19ce6df8816357a750ef9349b46311fc7b9e6edbd6f"
     },
     {
       "id": "fhgff3-no-genome-link",
       "format": "fhgff3",
-      "digest": "bc6fc955bd8760c6793eededaca8770a503cf5b7278d8f112c1b97ccc03f15a2"
+      "digest": "161da478a3a349da4a65de5de6b58256fc10854e6a8b0eccdd1d3ff0e8c8f503"
     },
     {
       "id": "fhgff3-half-reference",
       "format": "fhgff3",
-      "digest": "936e7bbecc39d287231e88e49be46794519cb47f5343adf7fa5dde5ab6809bf8"
+      "digest": "4ad653f6b3e91c773e63c9d6b57091ce95e840b40ce97a6a576fb0d01859e7cd"
     },
     {
-      "id": "fhgff3-two-annotates",
+      "id": "fhgff3-two-annotates-canonical-parent",
       "format": "fhgff3",
-      "digest": "47dce8dd3b1e9dc9633c91f8a16a5dfcd5814524e5af215b36ce825323f59499"
+      "digest": "5a2aa6cff4004a0c9abe6bd119608a8e970444999977850c7693305ba77fbda7"
     },
     {
-      "id": "fhgff3-annotates-fhp",
+      "id": "fhgff3-annotates-fhp-canonical-parent",
       "format": "fhgff3",
-      "digest": "9fdef9314848aa795b4219c06f18286a047ab29916c71e6196a231cac318d803"
+      "digest": "a4fde29bd26c9dffae852e2ba6460dd4984bdf4e363f043b7ed42cc3eb8a7e11"
     },
     {
-      "id": "fhgff3-fhr-only-key",
+      "id": "fhgff3-fhr-only-key-canonical-parent",
       "format": "fhgff3",
-      "digest": "7f9f3fdd8b464f2b107fb5c0075fc9bbd26cb30a75e23637da89569f81f96bdd"
+      "digest": "9c5331b441e7d305e1ca488cdedd7ad990f37fcb4aeb368934310da46412092f"
     },
     {
-      "id": "fhgff3-busco-lineage-trailing-dot",
+      "id": "fhgff3-busco-lineage-trailing-dot-canonical-parent",
       "format": "fhgff3",
-      "digest": "75e80ba871e9241b88e033e6e94583ca83dccbfce16028f94da1c31ecafe7e3f"
+      "digest": "c608a7419ac9de5ad4e0d94274c0fa4a56eea70246b5b75cfdf3d72676c2b52a"
     },
     {
-      "id": "fhgff3-cites-fhr-schema",
+      "id": "fhgff3-cites-fhr-schema-canonical-parent",
       "format": "fhgff3",
-      "digest": "5c09a704f351b99985e4534ca2b73ac6877afbe587a9307cf98b9fe24e246999"
+      "digest": "9cac0e086fbae6add4dbde61ff55f9036a778badb2f8872d5153e9733ad8f13f"
     },
     {
       "id": "fasta-schema-raw-main-version-1-invalid",
       "format": "fasta",
-      "digest": "127ef9d4fcd21d09c5e9eadfeb4e5854829bcb24b411f4af8294b073e81ddba4"
+      "digest": "27dd477b1478e5e5ac707d8022289804451316020cd0b871d1897d21ac018f6f"
     },
     {
       "id": "fasta-schema-raw-main-version-string-1",
       "format": "fasta",
-      "digest": "c54852abd008aafef9a715ac4437fd781a8a9761582b5d9d979f3792030c77a9"
+      "digest": "b3b3597a6a06e88bc8636f0cddc64fa3b35a58fe76efe808e13144140809382c"
     },
     {
       "id": "fasta-schema-raw-main-version-true",
       "format": "fasta",
-      "digest": "33a9fd0ac83c4643bf7220113861095ab670b94455befd87e71c75fc682aa4db"
+      "digest": "e1fb66d6dcd2574abadd7cd0ddb5de963636d32fa627eae87f4ab9418fdf8240"
     },
     {
       "id": "fasta-schema-raw-tag-version-1",
       "format": "fasta",
-      "digest": "f55d26cd8a4f5e4b6970b0e2ae68fe83c959f45fc6b82b0b3ec0cd29171d3063"
+      "digest": "9e8a8dc799d220a004e79c953ae9897256e926dcecd66e27fff953ca4819acab"
     },
     {
       "id": "fasta-schema-v0.3.1-version-2.0",
       "format": "fasta",
-      "digest": "a6a5d3487e5026a8813697b20314cbfdf96b6e672e9ed96ca8bb65710b6a7815"
+      "digest": "d97d465dcbdf64cb73f8e65d53bfd57337101fbea635c1d81df5b92a9725add6"
     },
     {
       "id": "fasta-schema-unknown-release",
       "format": "fasta",
-      "digest": "9240bc7d1824bef996b98a09cbe4aba2cea250ea231a6e7561eb9b6fd44d6cbe"
+      "digest": "943d8fcdb6718df28e337529e24597c91a129f7b6d774691de1f30a902ef2aa9"
     },
     {
       "id": "fasta-schema-branch-ref",
       "format": "fasta",
-      "digest": "116a180285556b1a7d9cd76f77b44ec73c4e7af6c004391b9833c02b748c7417"
+      "digest": "229e1ec7293fd77666bfd7a52b44e6327627c6596c942ca17fc7e8c2a6272108"
     },
     {
       "id": "fasta-schema-other-value-version-1",
       "format": "fasta",
-      "digest": "826897a42cca44496099e9e98c10ff83dc73b7c0a16fee179ec41516d5825492"
+      "digest": "7ff3fd10686548bc422e69dd7126128d311b3ce008678d104c200af521ff8100"
     },
     {
-      "id": "fhp-fasta-schema-release-without-type",
+      "id": "fhp-fasta-schema-release-without-type-canonical-parent",
       "format": "fhp-fasta",
-      "digest": "34e1675a5168fe9172f2ad4f2f9b50210a89b869b3f50a7bfa12cf558ac11e75"
+      "digest": "8a4b519e675cc459625b9ff0b577928270e1da59b2fb8588faef58ae84eff348"
     },
     {
-      "id": "fhgff3-schema-unknown-release",
+      "id": "fhgff3-schema-unknown-release-canonical-parent",
       "format": "fhgff3",
-      "digest": "f97d153f0ccb421503285cae08ab942509ae12ae254d9c8beb925f2648fc00dd"
+      "digest": "33338b8444e3c99d30b2c073c9e9d47b9c1b9f9f7c6d203ac8b3d92377dd0491"
     },
     {
       "id": "fasta-unknown-key",
       "format": "fasta",
-      "digest": "c94ef26f2c733be93a654f9f77269ef1ebbbd987bcd60688e38858a79890057d"
+      "digest": "d215eb22acb161ae73caac24bc1640ff00ebc8a25d96524b4f91d6b994ff4ec6"
     },
     {
       "id": "fasta-extension-key-uppercase-prefix",
       "format": "fasta",
-      "digest": "b07291852b1d2fbc4af166bbf95023482ff0a05910c5787cd2ea45bf8c51a4fc"
+      "digest": "357d22026b90b8397cc1a0bf02f477034615a0253fde8980ab9b81a2db25aa20"
     },
     {
       "id": "fasta-extension-key-empty-name",
       "format": "fasta",
-      "digest": "81f365943d99ac2561bf8a0bfc276a08bdeb40e22c8241eb01cae2970a7d6f70"
+      "digest": "5f26a17bc5885676afe72e8d2a4b8b1d52964ee35e34945c293ab95e4a545a23"
     },
     {
       "id": "fasta-extension-key-punctuation-first",
       "format": "fasta",
-      "digest": "50657bdf6a50116c14080b119556ae9372e138e743154e1ea2201dbfeee8e214"
+      "digest": "1ff735da981b5e002774953c941609890c438b5163ea533485d4f637ddc1f718"
     },
     {
       "id": "fasta-extension-key-space",
       "format": "fasta",
-      "digest": "df6c3725f7bb3e28b54e52069aa495f31fdd32f4a6dd624e35a97627187bd991"
+      "digest": "3f09a9ebe579a2ad46121295c44c0a0ca0ec0f10978c931cd5a3937bae10c454"
     },
     {
       "id": "fasta-extension-key-non-ascii",
       "format": "fasta",
-      "digest": "1fe7d013234601837179f660ca1edf10b977d5d81bc146d5db1ae5f426f90029"
+      "digest": "01868103818f2e75fb20bc0f98da7e3d0fdebbf21f3690f61710db45885fec41"
     },
     {
       "id": "fasta-extension-key-trailing-line-feed",
       "format": "fasta",
-      "digest": "b161540b98348cd90e3f10aba153a1220dab85044910a894a4e9a4cdeb086e49"
+      "digest": "5ed07451dabbb36fb2a97afadae84ff6497193ed87cf813f1c6997c369721031"
     },
     {
       "id": "fasta-extension-nested",
       "format": "fasta",
-      "digest": "d31c6380751bce8c29448ac537ba05350ae55504a8049c32ab21f8b704d20eb1"
+      "digest": "85b76c7acc21a0d9a9d5dd7bb2d9f758e1b19b46cd268078147bf2227badb715"
     },
     {
       "id": "fasta-extension-nested-author",
       "format": "fasta",
-      "digest": "a7a799fefa6cc92b23507ca2f582b48a02065e5eec642f83bb6fc506bace9bff"
+      "digest": "2e4d5057975abc8d1dd967cb54fa94d75911e58dfb84bed3f759e126e1b5bc9d"
     },
     {
       "id": "fasta-extension-older-version",
       "format": "fasta",
-      "digest": "5ebc63e032da5330ba7d5f2ff43aeea4a973d62ddb5fcf02c94fbe810845c92d"
+      "digest": "412815ddab358f65a7c5cde879c6fd03d745c534650a60bcf07a8377a67f13b3"
     },
     {
       "id": "fasta-extension-older-release",
       "format": "fasta",
-      "digest": "0990a7cb1b4c9ca9e8c254ffec0be6b2488f2a21ec49b984c262e522b7e07db6"
+      "digest": "913810cfe4df1fbba3027423de03c4f2f844a46a04ef526f31d1bbcbe350292c"
     },
     {
       "id": "fasta-extension-older-release-new-version",
       "format": "fasta",
-      "digest": "45fdf59063361f59e0974ac825dd95ef9e555144d4efd680f255169f1561dd66"
+      "digest": "615ad3e8144577b9582e7e1111680d3cc192798d1c15de879ac4df0564e939da"
     },
     {
       "id": "gfa-extension-older-version",
       "format": "gfa",
-      "digest": "a152928dab1d55408e2761437a73243b98eb908f4afce297aee951c564983474"
+      "digest": "aa6bec2ad46ce245927de255c462fa59ef8d5a14b93f8a2097e1307ae2275323"
     },
     {
       "id": "fasta-extension-older-version-raw-main",
       "format": "fasta",
-      "digest": "9a23b37e1a95789e7b8305e754852579728e7eedea9abdeeb0d0a656d1806569"
+      "digest": "0bcea52f6fd2b3d88d67b098d88edd794c885eab2b1da7d47840392e1d15c712"
     },
     {
       "id": "fasta-extension-yaml-boolean-word",
       "format": "fasta",
-      "digest": "71b40d2912ace17a7dd369d9d16e94faeb6410258f908c35a41e873b46d95803"
+      "digest": "2024ed2b149a04566b5a28d9e92c95e9340132dd8658cb02830f5a95eeab13cb"
     },
     {
       "id": "fasta-extension-nan",
       "format": "fasta",
-      "digest": "a5c5b3877e1106e1339e913a9ce9445d09a3037b65bec88c3e4f2bb245aedb44"
+      "digest": "221ece4653c54f62585be57d154356307338596c45c66791050b91ab3bdf687b"
     },
     {
       "id": "fasta-extension-duplicate-key",
       "format": "fasta",
-      "digest": "4055560fc151857cfa3acccb5d37f0ad8c388f61152dc41d57bac9785ca95866"
+      "digest": "f63a7aa97f1362b4e0d6bf69dd84ba36c6fdc2c0382bbbd580e90b221d4021da"
     },
     {
-      "id": "fhp-fasta-extension-older-version",
+      "id": "fhp-fasta-extension-older-version-canonical-parent",
       "format": "fhp-fasta",
-      "digest": "ec41d6cba28ca4ad974c070ddebf4f6f981e2211807085a89c98ed4606a9a8c3"
+      "digest": "a0a581e5ebb392364650288277a5909291a4e23fb1e0ae5e0824890fdb456137"
     },
     {
-      "id": "fhgff3-extension-older-version",
+      "id": "fhgff3-extension-older-version-canonical-parent",
       "format": "fhgff3",
-      "digest": "22265d0fef39dce4837556a4b2b12e856b9cbd98659bcaadaa51c1df1a6753e9"
+      "digest": "ee632b4bf8a0db7e5db8d8077b58828d733a6a72b4fb33d7510b72f41ad60226"
     },
     {
-      "id": "fhp-fasta-extension-older-release",
+      "id": "fhp-fasta-extension-older-release-canonical-parent",
       "format": "fhp-fasta",
-      "digest": "6d464fceec6e84ef34c618e16079587cdd04b78432ae999194ac0bd2b8db128d"
+      "digest": "a416cd0c969e28c0809877b293d549ef7290ceca589093439ef7230a05475475"
     },
     {
-      "id": "fhgff3-extension-older-release",
+      "id": "fhgff3-extension-older-release-canonical-parent",
       "format": "fhgff3",
-      "digest": "2e817a149bcf8cf073dcbf7b6baf3620bef25e2a8246635e80e040df047f78fc"
+      "digest": "d7067fb7effede8cb206a181e5c4fb6fd43e4ccc90d1646d83e5d9e04d5a0ab4"
     },
     {
-      "id": "fhp-fasta-extension-nested",
+      "id": "fhp-fasta-extension-nested-canonical-parent",
       "format": "fhp-fasta",
-      "digest": "92074e451602286cf6a6c320f53d1d1d2de0f2564b72c2e3186c7573e4326ed2"
+      "digest": "f9863077fb7ed2abe7988c864800735941c7216b2604e7895c6700999588b1ae"
     },
     {
-      "id": "fhgff3-extension-nested",
+      "id": "fhgff3-extension-nested-canonical-parent",
       "format": "fhgff3",
-      "digest": "acc84de85fb3adf1e3fd4a12fbb5556ed2a1fe81968d0d4b9c3a7587f1f984e8"
+      "digest": "d8ec6ae1a19863f92a167cac7944cb0991df4007801bd066dca4aebadd6b15f7"
     },
     {
       "id": "jsonld-extension-field",
@@ -1461,20 +1537,550 @@
       "id": "microdata-extension-field",
       "format": "microdata",
       "digest": "dd63489d45d3dedf9c6d6fdbfe1d0f5181b6f7086e26af43f5c1c1e7c9529288"
+    },
+    {
+      "id": "fasta-fhgff3-header-canonical-parent",
+      "format": "fasta",
+      "digest": "a6ccb3ddcc4d7768e295f045a18c92ed98f269f621944c69b8f9aeea67b53afe"
+    },
+    {
+      "id": "gfa-fhgff3-header-canonical-parent",
+      "format": "gfa",
+      "digest": "6b5eeb5ac4c0e82d8006b86353b5225874ac38dea456a6929702a2ff4036f244"
+    },
+    {
+      "id": "gfa-fhp-header-canonical-parent",
+      "format": "gfa",
+      "digest": "03197dd5b98471d95808d5c484cac6c27d1c8cf25f47da2de5c236bbd9cd2b26"
+    },
+    {
+      "id": "fhgff3-fhp-header-canonical-parent",
+      "format": "fhgff3",
+      "digest": "e225ca142f3737aeb34d4f269ef7a84df943a890221d507b409e80a07a4b15b2"
+    },
+    {
+      "id": "fhgff3-fhr-header",
+      "format": "fhgff3",
+      "digest": "894094f3c049070e7be0a332a4be6a289fc52f196547c6efaaf2146ea51acccb"
+    },
+    {
+      "id": "fasta-checksum-in-double-quoted-scalar",
+      "format": "fasta",
+      "digest": "7c57cea835c1720b352d5a860c7917b0c249c594fe408fac5e63b22649dd1755"
+    },
+    {
+      "id": "fasta-checksum-in-single-quoted-scalar",
+      "format": "fasta",
+      "digest": "b82f37f8d4511bb4371a57534479a0795a2b026100cff0da8ed952fd7515efa4"
+    },
+    {
+      "id": "fasta-checksum-in-flow-mapping",
+      "format": "fasta",
+      "digest": "0c164c385031436be226511e577b4da0391fc76c0a71e7b44bfae15e4169c249"
+    },
+    {
+      "id": "fasta-schema-raw-refs-heads-main",
+      "format": "fasta",
+      "digest": "736eab5d2b1728874203491af615277d92711d788b2764fa76e7a0cb726aeb6c"
+    },
+    {
+      "id": "fhp-fasta-cr-normalized-checksum",
+      "format": "fhp-fasta",
+      "digest": "34a98b0f70a7e1c72d6e762af2eb94a93db26a5591764092020ed946bdfe9540"
+    },
+    {
+      "id": "fhp-fasta-mixed-endings-normalized-checksum",
+      "format": "fhp-fasta",
+      "digest": "853788b8e244ec862e76ad504d0bc098c7de847e03ed132bb14c799bef94a4aa"
+    },
+    {
+      "id": "fhgff3-cr-normalized-checksum",
+      "format": "fhgff3",
+      "digest": "55a634e833b860b9eaa5038c046854fbacfcd1f332c11c4974ecf1db4372dc86"
+    },
+    {
+      "id": "fhgff3-mixed-endings-normalized-checksum",
+      "format": "fhgff3",
+      "digest": "38acaf17bb28b68523052ef9258d1cb3fc56a720f530a47862da7564ead69b28"
+    },
+    {
+      "id": "fht-v070-fasta-lf",
+      "format": "fht-fasta",
+      "digest": "5a7d2c20c18255183eca70c9e04940f032ddc6cb8dc16e58baa9a701aff276ec"
+    },
+    {
+      "id": "fht-v070-fasta-crlf",
+      "format": "fht-fasta",
+      "digest": "59e45243e362ed93a6a7650dfe82b46cd66c69657fbfdc00be3148b4b88c50c2"
+    },
+    {
+      "id": "fht-v070-fasta-cr",
+      "format": "fht-fasta",
+      "digest": "caeb0a54536e2bcc5683166098ce031298f15d7250d7200336252b2b1abd4319"
+    },
+    {
+      "id": "fht-v070-fasta-mixed-endings",
+      "format": "fht-fasta",
+      "digest": "4bb2c31477f89ceae26dfe3f991d068d805aecad935de7acba2f25486bd89be5"
+    },
+    {
+      "id": "fht-v070-fasta-no-final-newline",
+      "format": "fht-fasta",
+      "digest": "d1e1a794fea6cfa55a542d38ba45b27502e666db65f0d18e6e46193dc85b7330"
+    },
+    {
+      "id": "fht-v070-fasta-cdna",
+      "format": "fht-fasta",
+      "digest": "c12d5d71761273492931f72e3e4e36c13b6cfba6774f64a8dc506de5c715b9f3"
+    },
+    {
+      "id": "fht-v070-fasta-minimal",
+      "format": "fht-fasta",
+      "digest": "2dee7aa14b487ccb8cb019f9d4221fbea7d11491cce53bd1f6220dcd671c14e6"
+    },
+    {
+      "id": "fht-v070-fasta-comments-and-blank-lines",
+      "format": "fht-fasta",
+      "digest": "9598607081beb69435ce59b2c0f87c0fac46e2c3e7150c72f36abb099c943f00"
+    },
+    {
+      "id": "fht-v070-fasta-root-indented",
+      "format": "fht-fasta",
+      "digest": "3bd464ec7e2fb5bfe7bdbb3bab931eca1d8a98fb26d04a5f64ebc700aec59ece"
+    },
+    {
+      "id": "fht-v070-fasta-space-before-colon",
+      "format": "fht-fasta",
+      "digest": "5a7d2c20c18255183eca70c9e04940f032ddc6cb8dc16e58baa9a701aff276ec"
+    },
+    {
+      "id": "fht-v070-fasta-checksum-first",
+      "format": "fht-fasta",
+      "digest": "5a7d2c20c18255183eca70c9e04940f032ddc6cb8dc16e58baa9a701aff276ec"
+    },
+    {
+      "id": "fht-v070-fasta-checksum-trailing-spaces",
+      "format": "fht-fasta",
+      "digest": "5a7d2c20c18255183eca70c9e04940f032ddc6cb8dc16e58baa9a701aff276ec"
+    },
+    {
+      "id": "fht-v070-fasta-quoted-value",
+      "format": "fht-fasta",
+      "digest": "5a7d2c20c18255183eca70c9e04940f032ddc6cb8dc16e58baa9a701aff276ec"
+    },
+    {
+      "id": "fht-v070-fasta-nested-checksum",
+      "format": "fht-fasta",
+      "digest": "c1e6c20079c0fc55c4f1bc022dbdf7c96eb842ac2eefaffb892677dcdf9b30f3"
+    },
+    {
+      "id": "fht-v070-fasta-escaped-record-markers",
+      "format": "fht-fasta",
+      "digest": "98d541ba6ef6c7af3a6cc543ad8f23c19a31e6d1f1924bf157870929aff2f805"
+    },
+    {
+      "id": "fht-v070-fasta-utf8-metadata",
+      "format": "fht-fasta",
+      "digest": "c94caee1c7c4bd223de5c059dab614e990d1e5a02fb1f4c9863c668bed8ab204"
+    },
+    {
+      "id": "fht-v070-fasta-yaml-plain-date",
+      "format": "fht-fasta",
+      "digest": "ff46acb1f8896701e2674026eb2acb175b2e91b6d64b65534d964ddd46a01768"
+    },
+    {
+      "id": "fht-v070-fasta-extension-fields",
+      "format": "fht-fasta",
+      "digest": "4ba645edd0c7e9460f52f91b2f6a44431eb01bf721fa6eb8fe6fcbcaf8427169"
+    },
+    {
+      "id": "fht-v070-fasta-link-scheme-warning",
+      "format": "fht-fasta",
+      "digest": "76a63ea044bf557839e21791da0132ceaf3c3482db1f6c74806552c2a3c48cb2"
+    },
+    {
+      "id": "fht-v070-fasta-gzip",
+      "format": "fht-fasta",
+      "digest": "5a7d2c20c18255183eca70c9e04940f032ddc6cb8dc16e58baa9a701aff276ec"
+    },
+    {
+      "id": "fht-v070-fasta-bgzf",
+      "format": "fht-fasta",
+      "digest": "5a7d2c20c18255183eca70c9e04940f032ddc6cb8dc16e58baa9a701aff276ec"
+    },
+    {
+      "id": "fht-v070-fasta-gzip-multimember",
+      "format": "fht-fasta",
+      "digest": "5a7d2c20c18255183eca70c9e04940f032ddc6cb8dc16e58baa9a701aff276ec"
+    },
+    {
+      "id": "fht-v070-fasta-schema-raw-main",
+      "format": "fht-fasta",
+      "digest": "5a7d2c20c18255183eca70c9e04940f032ddc6cb8dc16e58baa9a701aff276ec"
+    },
+    {
+      "id": "fht-v070-fasta-molecule-type-mixed",
+      "format": "fht-fasta",
+      "digest": "413ce2d9d0b2fdf309861d64d6383749437a3da87282c7e14e18af6ae1a0eafb"
+    },
+    {
+      "id": "fht-v070-fasta-doi-ascii",
+      "format": "fht-fasta",
+      "digest": "1e50023b6dd0b714d6ece7a4f34425d242097c18582c6e033842ff89231b5954"
+    },
+    {
+      "id": "fht-v070-fasta-doi-internal-zwj",
+      "format": "fht-fasta",
+      "digest": "766dc133c96058bb6ff16a4c683d272a440d4420d80d1b971f25fb92ca5b7531"
+    },
+    {
+      "id": "fht-v070-fasta-optional-empty-values-retained",
+      "format": "fht-fasta",
+      "digest": "f84171f1e110a01b4735dd644a791efcabb4e3301875d82b27560a585e0dbd1d"
+    },
+    {
+      "id": "fht-v070-fasta-completeness-zero-components",
+      "format": "fht-fasta",
+      "digest": "b78c019fec61b864e09bb22b34db22f01cfbd812d2a74be12f7a4b8824829175"
+    },
+    {
+      "id": "fht-v070-fasta-parent-transcribed-from",
+      "format": "fht-fasta",
+      "digest": "5272bfeb3fb5563b1c1a71ad9cbb4760fa8d94cfba9a6d5b8a3bb023d7db8bb3"
+    },
+    {
+      "id": "fht-v070-fasta-parent-filtered-from",
+      "format": "fht-fasta",
+      "digest": "559e334a30594c5e665d1b4b13b31ecb667c6cba123ef30e20e081ef973921c8"
+    },
+    {
+      "id": "fht-v070-fasta-parent-unavailable",
+      "format": "fht-fasta",
+      "digest": "c1e6c20079c0fc55c4f1bc022dbdf7c96eb842ac2eefaffb892677dcdf9b30f3"
+    },
+    {
+      "id": "fht-v070-fasta-rich",
+      "format": "fht-fasta",
+      "digest": "001c3d079eeae724674f5ef55937cf592b7df2cc4e6f9e57ad1e1c942e297962"
+    },
+    {
+      "id": "fht-v070-fasta-parent-subset-citing-whole",
+      "format": "fht-fasta",
+      "digest": "6d734ead6c918eca232eb0983f6c427e2dc62be4e48584d13e129e3f6a094969"
+    },
+    {
+      "id": "fht-v070-fasta-parent-masked-exact",
+      "format": "fht-fasta",
+      "digest": "226e339494ac2ac25843b001ad57848a56814c6b3bfd1ac2d698e66cbad6d29f"
+    },
+    {
+      "id": "fht-v070-fasta-crlf-normalized-checksum",
+      "format": "fht-fasta",
+      "digest": "957e5d6f1a0fbbb38fb9cb73a407683adcc5b3ab435ea107d7a4a15dab7beb4d"
+    },
+    {
+      "id": "fht-v070-fasta-u-normalized-checksum",
+      "format": "fht-fasta",
+      "digest": "656a1319f9558a0a61ae5e4deb4a3e76a139e4df3f653212e131c394258affe0"
+    },
+    {
+      "id": "fht-v070-fasta-case-normalized-checksum",
+      "format": "fht-fasta",
+      "digest": "c701772a51f96331bde555aaf473b13b1f387da4fc6eb68657e0a94c4122bb87"
+    },
+    {
+      "id": "fht-v070-fasta-sequence-tampered",
+      "format": "fht-fasta",
+      "digest": "494f03329ea3e08208ac341a4f4d10fb318cda8a52386b89261800d50fbffafb"
+    },
+    {
+      "id": "fht-v070-fasta-gzip-sequence-tampered",
+      "format": "fht-fasta",
+      "digest": "494f03329ea3e08208ac341a4f4d10fb318cda8a52386b89261800d50fbffafb"
+    },
+    {
+      "id": "fht-v070-fasta-gzip-truncated",
+      "format": "fht-fasta",
+      "digest": "f71880126f86b56ad78966d2d4aaa43641fd2087961652c02717208f430f7cd0"
+    },
+    {
+      "id": "fht-v070-fasta-checksum-sha256",
+      "format": "fht-fasta",
+      "digest": "c385b359ab92793608b6c6e995694ac8cf9dd0444e44b481adbcdf0c1db3da77"
+    },
+    {
+      "id": "fht-v070-fasta-checksum-truncated-sha512",
+      "format": "fht-fasta",
+      "digest": "310dbefde378df393af3ad643d1541b334df8cd83adfdff0fde9155e338c9542"
+    },
+    {
+      "id": "fht-v070-fasta-checksum-non-canonical",
+      "format": "fht-fasta",
+      "digest": "b6e9b204e9303776f0bd6df9862758f6376550d5ac41d5b743683658d5479afe"
+    },
+    {
+      "id": "fht-v070-fasta-missing-checksum",
+      "format": "fht-fasta",
+      "digest": "ac66a6e67c31bf2d6199a45e03d60e7aa1080cb47312e37e89536d321ab22e22"
+    },
+    {
+      "id": "fht-v070-fasta-two-checksum-lines",
+      "format": "fht-fasta",
+      "digest": "9d2451e30fc73a0e8bfb1fd9f65f25e683d95a2d7751516eba6bf362452e8c24"
+    },
+    {
+      "id": "fht-v070-fasta-only-nested-checksum",
+      "format": "fht-fasta",
+      "digest": "f84b4388e24b58328992f854fe3b8c4a777679a90e5ebc6ed4cd7946b909c689"
+    },
+    {
+      "id": "fht-v070-fasta-block-literal-checksum",
+      "format": "fht-fasta",
+      "digest": "a0f18cb55091a6c7c3b6382c7def79e712c29892cbe274e9a34d883c73897139"
+    },
+    {
+      "id": "fht-v070-fasta-continued-checksum",
+      "format": "fht-fasta",
+      "digest": "a62ebfa1ce2291f1513f19ecc3b9203f02dedbdd28270a1f42c78fe2f17d7ce1"
+    },
+    {
+      "id": "fht-v070-fasta-checksum-with-comment",
+      "format": "fht-fasta",
+      "digest": "a0f2097d047ec000fecfbd137a9a70e6e13f649488bdce2e3ef3fae526d204dd"
+    },
+    {
+      "id": "fht-v070-fasta-u2028-in-header",
+      "format": "fht-fasta",
+      "digest": "aa16e9cfda489496be8db506a94e08648ba1c947763f15e80cda31cf172d4d81"
+    },
+    {
+      "id": "fht-v070-fasta-utf8-bom",
+      "format": "fht-fasta",
+      "digest": "59ce1c0b1db26e1a40e19ece094f3a7b41eff277174fc9a51fc864a63c283e95"
+    },
+    {
+      "id": "fht-v070-fasta-duplicate-key",
+      "format": "fht-fasta",
+      "digest": "4ae200f99b3b7d38359c85af937c3fcf905ad068a1d99d6bb1b97aa740696029"
+    },
+    {
+      "id": "fht-v070-fasta-yaml-anchor-alias",
+      "format": "fht-fasta",
+      "digest": "c4142880d2c34efe5a9d61a364f9a7ac2829442038c19b96957086f37ef9aaf1"
+    },
+    {
+      "id": "fht-v070-fasta-header-after-record",
+      "format": "fht-fasta",
+      "digest": "f7f25f3610ddfa1b8722bf8b0eb9f7962443d63c028f84edcf902b82393d2d0a"
+    },
+    {
+      "id": "fht-v070-fasta-concatenated",
+      "format": "fht-fasta",
+      "digest": "f7f25f3610ddfa1b8722bf8b0eb9f7962443d63c028f84edcf902b82393d2d0a"
+    },
+    {
+      "id": "fht-v070-fasta-yaml-leading-zero",
+      "format": "fht-fasta",
+      "digest": "fe76dcce0ec1e1ac05c6de26eb950ada3716daf12cc5e8de95968c2bba34ebe0"
+    },
+    {
+      "id": "fht-v070-fasta-inf-vital-stats",
+      "format": "fht-fasta",
+      "digest": "a5377b4cf83351cd0e9d83e319457c3434b2efc2deb4d2769fd80c2c8408bed1"
+    },
+    {
+      "id": "fht-v070-fasta-extension-nested-key",
+      "format": "fht-fasta",
+      "digest": "db596a5afb7a6fa66eae2c53e31ed3e6342e36331b46fcc27afb1a9c6e41cc31"
+    },
+    {
+      "id": "fht-v070-fasta-extension-uppercase-key",
+      "format": "fht-fasta",
+      "digest": "46a5b1421ae4a7a3b90d16f706461ca6a32ddee86615625f12728eae9147411e"
+    },
+    {
+      "id": "fht-v070-fasta-derived-from-duplicate",
+      "format": "fht-fasta",
+      "digest": "e441e5ee93622997af803cd9792c09c7b557098c8367020178eda2dd5386bf0b"
+    },
+    {
+      "id": "fht-v070-fasta-parent-checksum-noncanonical",
+      "format": "fht-fasta",
+      "digest": "40213e2416c6b9ae723d64025288d5b2bbf687ce1ac24de85f30876901f89f7a"
+    },
+    {
+      "id": "fht-v070-fasta-completeness-sum-exceeds-total",
+      "format": "fht-fasta",
+      "digest": "924b8162b4879d13ea13dbca7cfdf5381f6da8f919ec981f61d319a855391c30"
+    },
+    {
+      "id": "fht-v070-fasta-completeness-sum-below-total",
+      "format": "fht-fasta",
+      "digest": "995dd0fc604e46105a620c6c63503d446e44aded48ac885e077929ef68facc8c"
+    },
+    {
+      "id": "fht-v070-fasta-completeness-missing-count",
+      "format": "fht-fasta",
+      "digest": "199621ace9d516e85c023e2dc12d6276725675435d9a05f06fa61b1e97d6dbc3"
+    },
+    {
+      "id": "fht-v070-fasta-doi-trailing-nbsp",
+      "format": "fht-fasta",
+      "digest": "6605f1ca54ee9f1fc5709a442c4eda8fde2b8c347c2ad4ff16433efb4629a375"
+    },
+    {
+      "id": "fht-v070-fasta-doi-trailing-narrow-nbsp",
+      "format": "fht-fasta",
+      "digest": "152f1bee0a7c2dd5f93048bcc22fe31254f5743f2052eb46b9b93ccdd90609f1"
+    },
+    {
+      "id": "fht-v070-fasta-missing-assembly-type",
+      "format": "fht-fasta",
+      "digest": "4e1fd94d6581208da10664a7fa7ff359d2708e6364013de9782240e1e8af42ee"
+    },
+    {
+      "id": "fht-v070-fasta-bad-assembly-type",
+      "format": "fht-fasta",
+      "digest": "e9c8cbe42d169f025c426c3dbe8b7175d329ca4c2f9e392b99570c583f6ac7f4"
+    },
+    {
+      "id": "fht-v070-fasta-molecule-type-cdna",
+      "format": "fht-fasta",
+      "digest": "b0a49ef9d50e2b339472b2238ebbf7a633bf56437b6489b4656a2360aecf7e34"
+    },
+    {
+      "id": "fht-v070-fasta-molecule-type-mixed-case",
+      "format": "fht-fasta",
+      "digest": "7c64c0c2f31a60597c388000d84049d6e2c6fc8185acce92f12d1958572b18c3"
+    },
+    {
+      "id": "fht-v070-fasta-assembly-type-mixed",
+      "format": "fht-fasta",
+      "digest": "1dff37ac79ae6ac6daba492cdf4800eed9496d2d22ad8c9278cee875e8d3c86f"
+    },
+    {
+      "id": "fht-v070-fasta-empty-sample",
+      "format": "fht-fasta",
+      "digest": "4318307bf9ec4feb43578d2373d4bbe8ef00e9be917b4150c351f45ac99ca7c0"
+    },
+    {
+      "id": "fht-v070-fasta-fhr-key-genome",
+      "format": "fht-fasta",
+      "digest": "4f32ef1bd7359957a85ac90474bfa612309d7b1c1d135bf48f35f456654d6834"
+    },
+    {
+      "id": "fht-v070-fasta-legacy-key-masking",
+      "format": "fht-fasta",
+      "digest": "8a14bfc2982b0025dace4316d81e58049870f8ccc998afba312044a634fbd0d7"
+    },
+    {
+      "id": "fht-v070-fasta-bad-run-accession",
+      "format": "fht-fasta",
+      "digest": "74269883b877364573be69b6c4ca3e50bcfc3ebded8aa8fb52e15744b9ba5f84"
+    },
+    {
+      "id": "fht-v070-fasta-derived-from-no-checksum",
+      "format": "fht-fasta",
+      "digest": "b9ff30dbdd10738a3ce4661a7b66bd26cb6e1a52f26a8d474041a00d22667b7b"
+    },
+    {
+      "id": "fht-v070-fasta-derived-from-fhp-parent",
+      "format": "fht-fasta",
+      "digest": "b06f1e0484523ac6ee285a5de3a03455a27d205e923e9a298c837c0daec60af4"
+    },
+    {
+      "id": "fht-v070-fasta-derived-from-bad-relationship",
+      "format": "fht-fasta",
+      "digest": "ca179ea1ffb55dd43a6d340078f66a3007260084f1a322b89998bec61179145a"
+    },
+    {
+      "id": "fht-v070-fasta-cites-fhr-schema",
+      "format": "fht-fasta",
+      "digest": "f2151b02866344a862eae3a1b6082bf7a6a5e52e8c9a000f49b32109c89a1065"
+    },
+    {
+      "id": "fht-v070-fasta-cites-arbitrary-url",
+      "format": "fht-fasta",
+      "digest": "b2a05950a2728d27953008ca42501f613f2aa7a63948df42ef212ee2f9b69979"
+    },
+    {
+      "id": "fht-v070-fasta-schema-trailing-line-feed",
+      "format": "fht-fasta",
+      "digest": "61132dba54c799cbe4a5e50b2cba918e642c51bbaedb6aaefb8c4bea10f9a7dd"
+    },
+    {
+      "id": "fht-v070-fasta-run-accession-trailing-line-feed",
+      "format": "fht-fasta",
+      "digest": "af5416df8a4f7cf99a8e4fd01c00898b136a9e7c69405c2abc6b9e4b92826dad"
+    },
+    {
+      "id": "fht-v070-fasta-blank-transcriptome-bom",
+      "format": "fht-fasta",
+      "digest": "8f41c52fc1bfd5c97b9fbed451973704c7ef23c10bf14938f54ab0af4e9a8121"
+    },
+    {
+      "id": "fht-v070-fasta-blank-version-separator",
+      "format": "fht-fasta",
+      "digest": "53681e3d67f63b0b0ec188613f8f42d0941850480e7c53138153e2b8c2e9762f"
+    },
+    {
+      "id": "fht-v070-fasta-version-2-0-via-raw-main",
+      "format": "fht-fasta",
+      "digest": "404d23e1041c19c6544011008a0598c8d59b631edd4ed53ffbacd1ac08854a39"
+    },
+    {
+      "id": "fht-v070-fasta-schemaversion-number",
+      "format": "fht-fasta",
+      "digest": "76f85593da8a0fdb4fb423d2bed50d26289a47502805c6a27459bb7679d2936e"
+    },
+    {
+      "id": "fht-v070-fasta-schema-w3id-release-without-fht",
+      "format": "fht-fasta",
+      "digest": "fbf441ef305ca295b4c14f2669adc75aea41a16de6fd53f091843177b2099ea9"
+    },
+    {
+      "id": "fht-v070-fasta-schema-raw-tag-unknown",
+      "format": "fht-fasta",
+      "digest": "f3cade10c744e4a1d3e1328324a580b6424162d3c991d9c8d6afb78aaae5bfe0"
+    },
+    {
+      "id": "fht-v070-fasta-schema-shared-raw-tag",
+      "format": "fht-fasta",
+      "digest": "6ae4b50318cbdf38861a80955a8f5ca9f72870267710a3c9ff8a8fb10288dd10"
+    },
+    {
+      "id": "fht-v070-fasta-parent-mismatched",
+      "format": "fht-fasta",
+      "digest": "42a6cecf5231548373da4215d2a4b374a200530d330080b4011261580dd5916c"
+    },
+    {
+      "id": "fht-v070-fasta-parent-real-digest-wrong-file",
+      "format": "fht-fasta",
+      "digest": "db89d17fead813e1bb74a227a0bc096ac0278991a46fd3218f83c2d9f80d1247"
+    },
+    {
+      "id": "fht-v070-fasta-parent-case-folded-digest",
+      "format": "fht-fasta",
+      "digest": "ec89fcc40b884faa4050c697cfd01573fd04d99522c9dabc0745c1e94d61590f"
+    },
+    {
+      "id": "fht-v070-fasta-parent-mixed-verdicts",
+      "format": "fht-fasta",
+      "digest": "9a26ba0e73fb8c46ff36004eec7082a0dbebf8ff12165944e0fe6387d1ecf46c"
     }
   ],
   "examples": [
     {
       "name": "minimal.fhr.json",
-      "digest": "b7212dfc27efb2d72883a2a1c3b0745d67ad04e5cb855be8490da528e174e3ad"
+      "digest": "5a26d57f55e1f2f56f43a36132cfb904f64679a351cc2c4d9b27132b6761ffd0"
     },
     {
       "name": "minimal-predicted.fhp.json",
-      "digest": "050b4af2e8e2c351e98b3e6b1ba7591a1e03226c665557bbce650f6f964acbb9"
+      "digest": "3333550d4066f5ee9b9e18da1a4f0736ca461345c5f6e5c1f561429376838400"
     },
     {
       "name": "minimal-reference.fhgff3.json",
-      "digest": "c35b1f8b4289823e84cc5f519a2d9dcdf1c9730f9503b224d3abb41d05d97cda"
+      "digest": "35e6e99cf2652ec7a04423785820fe6b8a93f0f56a3476cbea2d671a2886d12a"
     }
   ]
 }

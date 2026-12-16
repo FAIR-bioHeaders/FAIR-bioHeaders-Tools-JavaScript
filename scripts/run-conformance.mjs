@@ -28,7 +28,7 @@ import { createHash } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { inspectBytes, stripBytes } from '../src/reader.js';
+import { inspectBytes, stripBytes } from '../src/index.js';
 import { containerFor, notRunReason } from '../src/serializations.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -64,11 +64,19 @@ function loadSuite(dir) {
   const found = candidates.find((path) => existsSync(join(path, 'manifest.json')));
   if (found === undefined) {
     console.error(`no conformance/manifest.json under ${candidates.join(' or ')}\n` +
-      'clone the shared specification: git clone --branch v0.6.0 --depth 1 ' +
+      'clone the shared specification: git clone --branch v0.8.0 --depth 1 ' +
       'https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Specification');
     process.exit(2);
   }
-  return { manifest: JSON.parse(readFileSync(join(found, 'manifest.json'), 'utf8')), dir: found };
+  const manifest = JSON.parse(readFileSync(join(found, 'manifest.json'), 'utf8'));
+  const vectors = manifest.vectors.map((vector) => ({ ...vector, dir: found }));
+  // The released-FHT counterparts Specification v0.8.0 publishes beside the
+  // shared manifest are scored with it (OD-2 (a), spec 001).
+  const fhtDir = join(found, 'fht-v0.7.0');
+  if (existsSync(join(fhtDir, 'manifest.json'))) {
+    for (const vector of JSON.parse(readFileSync(join(fhtDir, 'manifest.json'), 'utf8')).vectors) vectors.push({ ...vector, dir: fhtDir });
+  }
+  return { manifest: { ...manifest, vectors }, dir: found };
 }
 
 /**
@@ -122,48 +130,45 @@ for (const vector of vectors) {
     continue;
   }
 
-  const raw = new Uint8Array(readFileSync(join(dir, vector.file)));
+  const raw = new Uint8Array(readFileSync(join(vector.dir, vector.file)));
   const retirement = retired.get(vector.id);
   const byteQualified = retirement && createHash('sha256').update(raw).digest('hex') === retirement.oldSha256;
   const expected = byteQualified ? 'invalid' : vector.expected;
   let outcome;
   try {
     const container = containerFor(vector.format);
-    outcome = inspectBytes(raw, { container });
+    outcome = await inspectBytes(raw, { container });
     if (expected === 'valid') {
       // The strip round trip must return a byte-exact copy of the payload, so a
       // valid vector also exercises strip's byte handling.
-      const stripped = stripBytes(raw, { container });
+      const stripped = await stripBytes(raw, { container });
       if (stripped.length >= raw.length && raw.length > 0) {
         outcome.errors.push('strip did not remove any bytes');
         outcome.valid = false;
       }
     }
   } catch (error) {
-    outcome = { valid: false, errors: [`threw: ${error && error.message ? error.message : String(error)}`], warnings: [], metadata: {}, checksum: {} };
+    outcome = { outcome: 'threw', valid: false, errors: [`threw: ${error && error.message ? error.message : String(error)}`], warnings: [], diagnostics: [], metadata: {}, checksum: {} };
   }
 
   const problems = [];
-  if(byteQualified && vector.expected==='valid' && !outcome.errors.some(x=>x.includes('R4'))) problems.push('historical positive must specifically reject its noncanonical parent under R4');
+  if (byteQualified && vector.expected === 'valid' && !outcome.diagnostics.some((d) => d.severity === 'error' && d.rule === 'R4')) problems.push('historical positive must specifically reject its noncanonical parent under R4');
   if (expected === 'valid') {
     if (!outcome.valid) problems.push(`expected valid, got: ${outcome.errors.join('; ')}`);
-    if (typeof vector.checksum === 'string' && outcome.checksum.computed !== vector.checksum) {
-      problems.push(`expected checksum ${vector.checksum}, computed ${outcome.checksum.computed}`);
+    if (typeof vector.checksum === 'string' && outcome.checksum?.computed !== vector.checksum) {
+      problems.push(`expected checksum ${vector.checksum}, computed ${outcome.checksum?.computed}`);
     }
     for (const [key, want] of Object.entries(vector.metadata ?? {})) {
       const got = outcome.metadata?.[key];
       if (!sameValue(want, got)) problems.push(`metadata.${key}: expected ${JSON.stringify(want)}, got ${JSON.stringify(got)}`);
     }
     for (const rule of vector.warnings ?? []) {
-      if (!outcome.warnings.some((line) => line.includes(rule))) problems.push(`expected a warning naming ${rule}`);
+      if (!outcome.diagnostics.some((d) => d.severity === 'warning' && (d.rule === rule || d.message.includes(rule)))) problems.push(`expected a warning naming ${rule}`);
     }
   } else {
     if (outcome.valid) problems.push(`expected invalid (${vector.rule}: ${vector.reason}), got valid`);
-    if (vector.result === 'unsupported-version') {
-      const named = `${outcome.errors.join(' ')} ${outcome.warnings.join(' ')}`;
-      if (!named.includes('unsupported schema version')) {
-        problems.push(`V4 requires the reader to report unsupported-version, got: ${outcome.errors.join('; ')}`);
-      }
+    if (vector.result === 'unsupported-version' && outcome.outcome !== 'unsupported') {
+      problems.push(`V4 requires the reader to report unsupported-version, got ${outcome.outcome}: ${outcome.errors.join('; ')}`);
     }
   }
 
@@ -175,7 +180,7 @@ for (const vector of vectors) {
 }
 
 console.log(`suite: ${dir}`);
-console.log('D9 policy view: overrides apply only to exact retired payload digests; canonical counterparts and 64 policy cases run separately.');
+console.log('engine path: @fair-bioheaders/core (.github/engine-pin.json); D9 policy view: overrides apply only to exact retired payload digests; canonical counterparts and 64 policy cases run separately.');
 console.log(`manifest vectors: ${manifest.vectors.length}; selected: ${vectors.length}\n`);
 console.log('format      total  pass  fail  not-run');
 let totals = { pass: 0, fail: 0, notRun: 0 };

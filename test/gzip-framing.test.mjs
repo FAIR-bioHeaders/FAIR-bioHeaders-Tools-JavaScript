@@ -12,7 +12,7 @@ import { Readable } from 'node:stream';
 import { setImmediate } from 'node:timers/promises';
 import { gzipSync } from 'node:zlib';
 import { describe, it, mock } from 'node:test';
-import { decompress, inspectBytes, inspectFile, inspectFileAsync, inspectStream, stripBytes, stripFile, stripFileTo } from '../src/reader.js';
+import { decompress, inspectBytes, inspectFile, inspectFileAsync, inspectStream, stripBytes, stripFile, stripFileTo } from '../src/js-reader.js';
 import { MINIMAL_FHR_LINES, buildRawFasta } from '../testutil/fixtures.mjs';
 
 const plain = Buffer.from(buildRawFasta([...MINIMAL_FHR_LINES], '>c1 synthetic\nACGT\n'));
@@ -94,7 +94,7 @@ describe('R1 gzip framing', () => {
     assert.equal(closed, true);
   });
   it('drains one million tiny padding chunks within a bounded child-process heap', { timeout: 45000 }, () => {
-    const reader = new URL('../src/reader.js', import.meta.url).href;
+    const reader = new URL('../src/js-reader.js', import.meta.url).href;
     const fixture = new URL('../testutil/fixtures.mjs', import.meta.url).href;
     const script = `
       import { gzipSync } from 'node:zlib';

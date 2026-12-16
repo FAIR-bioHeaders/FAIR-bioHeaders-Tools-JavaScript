@@ -6,16 +6,25 @@ change, preserved historical291 ledger, separate canonical counterparts and
 
 # Conformance: what the shared vectors say about this build
 
-Acceptance is FAIR-bioHeaders-Specification's own conformance suite — 291 vectors,
+Acceptance is FAIR-bioHeaders-Specification's own conformance suite — 319 vectors
+at tag `v0.8.0`, plus its 93 released FHT vectors in `conformance/fht-v0.7.0/`,
 reader-neutral by design, each a real file plus the outcome a conforming
 implementation must produce. This repository adds no second suite and defines no
 JavaScript-specific expectations; it vendors the shared bytes and runs them.
 
+Since spec 001 (decisions of 2026-12-15) the vectors are read by the shared engine,
+`@fair-bioheaders/core` 0.9.0 (the FAIR-bioHeaders-Tools Rust core as WebAssembly,
+pinned in `.github/engine-pin.json`, bundling Specification `v0.8.0`). The former
+JavaScript rules are kept as the rule-V7 lane and as the reference the engine is
+compared with (see [The engine differential](#the-engine-differential)).
+
 ```sh
-npm run conformance        # per-format table over all 291 vectors
-npm test                   # unit tests + one test per vector (63 reported skipped)
+npm run conformance        # per-format table over all 412 vectors (319 shared + 93 FHT)
+npm test                   # unit tests + one test per vector (69 reported skipped)
 npm run test:ci            # the same suite, accounted (see "Accounting the suite")
 npm run check:vendoring    # the vendored copies AND the pinned drafts match their provenance
+npm run check:engine-pin   # the installed engine is the pinned build
+node scripts/engine-differential.mjs   # the engine against the JavaScript reference
 ```
 
 ## Where the vectors come from
@@ -23,18 +32,19 @@ npm run check:vendoring    # the vendored copies AND the pinned drafts match the
 | Field | Value |
 | --- | --- |
 | repository | [FAIR-bioHeaders-Specification](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Specification) |
-| ref | tag `v0.6.0` |
-| commit | `0ae18b00ee4bd71ab2dc28bae706b0f9d195076b` |
+| ref | tag `v0.8.0` |
+| commit | `72cb46b98160ecc7a7f20ef579a6879d5030c40b` |
 | path | `conformance/` |
-| retrieved | 2026-11-18 |
-| manifest SHA-256 | `cdbb79b1fbfda52b27a9f54b73d3bae1efb662efcbb4c41ba02b9e3be40a51e1` |
-| combined digest | `346615a0541fcad6…`, recomputed by `npm run check:vendoring` |
+| retrieved | 2026-12-15 |
+| manifest SHA-256 | `7c10fb83bbac5c5739240bff695e5469730ac26a066a51a44d5275598b2df3f6` |
+| FHT manifest SHA-256 | `238682707a799c274b24388159d392e74c42d16ef96593b49bb483db3f642e3a` (`fht-v0.7.0/manifest.json`, 93 vectors) |
+| combined digest | `fe22c65045d638fc…`, recomputed by `npm run check:vendoring` |
 
-Every file is byte-identical to `conformance/` at tag `v0.6.0`. The first copy
-(2026-11-14) came from `main` at `a60bc02` and matched no tag: its
-`manifest.json` lacked the `converterResults` field of two vectors and its
-`README.md` had been reworded. It was re-vendored from the tag on 2026-11-18;
-no vector file changed. The tests read the vector count from
+Every file (562) is byte-identical to `conformance/` at tag `v0.8.0`, the
+Specification commit the pinned engine bundles (OD-2 (a)). It replaces the copy of
+tag `v0.6.0` (commit `0ae18b00ee4bd71ab2dc28bae706b0f9d195076b`, 291 vectors,
+retrieved 2026-11-18); in `v0.8.0` the 78 retired non-canonical-parent payloads are
+gone from the manifest. The tests read the vector count from
 `conformance/provenance.json` instead of restating it. Every file carries its SHA-256 in
 `conformance/provenance.json`; `.gitattributes` keeps line endings untouched, and
 `conformance/**` is never edited here — vectors are generated and reviewed
@@ -43,38 +53,38 @@ upstream by `scripts/make_conformance.py`.
 ## Result on this build
 
 ```text
-suite: <this repository>/conformance
-manifest vectors: 291; selected: 291
-
 format      total  pass  fail  not-run
-fasta          98    98     0        0
-fhgff3         38    38     0        0
-fhp-fasta      36    36     0        0
-gfa            56    56     0        0
-jsonld         37     0     0       37
-microdata      26     0     0       26
-TOTAL         291   228     0       63
+fasta         107   107     0        0
+fhgff3         46    46     0        0
+fhp-fasta      43    43     0        0
+fht-fasta      93    89     0        4
+gfa            58    58     0        0
+jsonld         38     0     0       38
+microdata      27     0     0       27
+TOTAL         412   343     0       69
 ```
 
-**228 of 228** runnable vectors pass, 0 fail. The split by expectation:
+**254 of 254** runnable shared vectors pass, 0 fail, and 89 of the 93 released FHT
+vectors pass, 0 fail. The split by expectation:
 
 | format | valid | invalid | runnable |
 | --- | --- | --- | --- |
-| fasta | 35 | 63 | 98 |
-| gfa | 20 | 36 | 56 |
-| fhp-fasta | 14 | 22 | 36 |
-| fhgff3 | 18 | 20 | 38 |
-| jsonld | 17 | 20 | 0 — not implemented |
-| microdata | 15 | 11 | 0 — not implemented |
+| fasta | 39 | 68 | 107 |
+| gfa | 20 | 38 | 58 |
+| fhp-fasta | 16 | 27 | 43 |
+| fhgff3 | 20 | 26 | 46 |
+| fht-fasta | 34 | 59 | 89 (4 not run) |
+| jsonld | 17 | 21 | 0 — not implemented |
+| microdata | 15 | 12 | 0 — not implemented |
 
-For a valid vector the run asserts all of: the file is accepted, the recomputed
-checksum equals the manifest digest, each metadata value the manifest names parses
-to the stated value and type, and a warning is present where the manifest lists
-one under `warnings` (the two R14 vectors). For an invalid vector it asserts the
-file is rejected, and for the four V4 vectors it additionally requires the reader
-to report `unsupported-version` rather than check the record against another
-schema. Each valid vector is also put through `strip`, which must remove the header
-lines and nothing else.
+Every reading is required to come from the engine (`backend: 'engine'`). For a
+valid vector the run asserts all of: the file is accepted, the recomputed checksum
+equals the manifest digest, each metadata value the manifest names parses to the
+stated value and type, and a warning is present where the manifest lists one under
+`warnings`. For an invalid vector it asserts the file is rejected, and for a V4
+vector it additionally requires the outcome `unsupported` rather than a check of the
+record against another schema. Each valid vector is also put through `strip`, which
+must remove the header lines and nothing else.
 
 ## Rules the runnable vectors exercise
 
@@ -92,64 +102,124 @@ boolean words, explicit tag) including in extension values, `R13` NaN and Infini
 `R14` the accepted-scheme warning, `R15` extension fields (key shapes, nested
 refusal, older-version and older-release gates, duplicate extension key),
 `P1`/`P2` FHP metadata and FHP-vs-FHR selection, `G1`/`G2`/`G3` the GFF3 version
-line and block end, the genome link, and FHGFF3-vs-FHR selection, and
-`V1`–`V6` schema selection including the FHR 1 compatibility path and
-`unsupported-version`.
+line and block end, the genome link, and FHGFF3-vs-FHR selection, `C1`/`C2` and the
+C3 parent-link claims of released FHT, and `V1`–`V6` schema selection including the
+FHR 1 compatibility path and `unsupported`.
 
 `V7` has no vector by design: rule V7 changes no default outcome and publishes no
 draft contract in the shared suite ("This suite publishes no draft contract, so no
-vector is valid or invalid under V7"). This build does implement the lane, so the
-shared suite still holds nothing for it - and the lane is therefore accounted for in
-two other places: `test/default-gate.test.mjs` proves the lane-off behaviour is
-byte-identical to the pre-lane library, and the lane-on behaviour is proved against
-the pinned FHT contract, the pinned FHGM record contract and the two development
-suites (next section).
+vector is valid or invalid under V7"). This build implements the lane in
+JavaScript, so it is accounted for in two other places: `test/default-gate.test.mjs`
+proves the lane-off readings (engine and JavaScript reference) are exactly the
+recorded goldens, and the lane-on behaviour is proved against the pinned FHT draft,
+the pinned FHGM record contract and the two development suites (below).
 
 ## Vectors not run, and why
 
-**63 vectors, all of them one of two formats.** They are reported as skipped with
-the reason, by both `npm run conformance` and `npm test`; none is counted as a pass.
+**69 vectors: 65 shared vectors of two formats, and 4 released FHT vectors.** They
+are reported as skipped with the reason, by both `npm run conformance` and
+`npm test`; none is counted as a pass.
 
-- **`microdata`, 26 vectors** (`microdata-*`): the HTML microdata binding of
+- **`microdata`, 27 vectors** (`microdata-*`): the HTML microdata binding of
   `docs/MICRODATA.md` (rules M1-M5) is a separate reader path. It needs HTML
   parsing with the microdata item/token-list/first-wins/implicit-end-tag rules, and
   it has no checksum coverage rule at all — a microdata vector pins a whole
   extracted metadata object. Nothing in this build reads HTML.
-- **`jsonld`, 37 vectors** (`jsonld-*`): the canonical JSON-LD form of
-  `docs/JSONLD.md` (rules J1-J9). J1-J2 and J6-J9 would be reachable with a JSON
-  reader plus context handling, but **J3, J4 and J5 are explicitly JSON-LD
+- **`jsonld`, 38 vectors** (`jsonld-*`): the canonical JSON-LD form of
+  `docs/JSONLD.md` (rules J1-J9). **J3, J4 and J5 are explicitly JSON-LD
   *processor* vectors** (framing/compacting against a context other than the FHR
   context alone, `@nest`, `@import`, remapped and remote contexts), which needs a
-  JSON-LD implementation this library does not have. Rather than pass 34 of 37 and
-  quietly drop three, the whole format is reported not run.
+  JSON-LD implementation this library does not have, so the whole format is
+  reported not run rather than partly passed.
+- **`fht-fasta`, 4 vectors**: each expects a C3 parent-link claim to be
+  `checked-fail` against parent files that the `v0.8.0` suite does not publish, so
+  no reader can reach that verdict from the vendored bytes. The same C3 cases are
+  exercised by the engine differential with `--fht` against the FHT suite checkout.
 
 Also unexercised by the suite, so untested by anything here rather than merely
 "not failed":
 
-- the reader's byte/node/depth limits beyond what the vectors' headers reach;
-- 64 MiB metadata-file handling (no metadata file is read). Streaming is tested
-  here rather than by the suite: `test/streaming.test.mjs` reads every runnable
-  vector in 1-, 2-, 3-, 7- and 4096-byte chunks and requires the in-memory
-  reading, and reads a sparse file over 2 GiB;
+- the reader's byte/node/depth limits beyond what the vectors' headers reach (the
+  10,000-line `limit` outcome is a unit test here);
+- 64 MiB metadata-file handling. Streaming is tested here rather than by the
+  suite: the differential reads every input through the engine in 1-, 7- and
+  4096-byte chunks and requires the same result, and `test/engine-reader.test.mjs`
+  reads a sparse file over 2 GiB;
 - writers of every kind: no combine, no YAML/JSON/JSON-LD/microdata output, so J7,
   J8 and M5-class writer obligations are not exercised here at all;
-- integers beyond `Number.MAX_SAFE_INTEGER`, which the suite never uses;
-- the v0.3.0 copy of `fhr.json`, which no vector cites (v0.3.1 is the FHR 1 release
-  V6 names) — it is bundled so V2/V3 can answer a v0.3.0 citation as a known
-  release rather than as `unsupported-version`;
+- integers beyond `Number.MAX_SAFE_INTEGER`, which the suite never uses (the R13
+  precision warning is a unit test here);
 - FHGM K4 (feature-target resolution) when a reading has no feature layer, or one
   whose rows cannot be trusted: the default lane indexes the enclosing file's own
   rows for their `ID` and `type`, and without usable rows the verdict is
   `not-checked` or `unchecked` - a declared gap, never a pass and never a
   rejection;
-- parent-link recomputation for the released types: no released rule makes a
-  recomputed mismatch a rejection, so `verifyParentLinks` runs only inside the FHT
-  lane, against parent bytes the caller hands over.
+- parent-link recomputation beyond the supplied cases: `verifyParentLinks` runs in
+  JavaScript, against parent bytes the caller hands over.
+
+## The engine differential
+
+`scripts/engine-differential.mjs` reads every input through the engine and through
+the JavaScript reference (`src/js-reader.js`) and compares, per input: the verdict,
+the checksum (stated, computed, matches), the metadata, the selection (type,
+release, rule), the stripped bytes, and the engine's own result over 1-, 7- and
+4096-byte chunks. With `--fht <FHT-Specification checkout>` it adds 20 C3
+parent-link cases, comparing the engine's `verifyParentLinks` with the JavaScript
+one. It runs in the primary CI job (and with `--fht` in the draft-lane job, where
+that checkout exists).
+
+Measured 2026-12-15 with `--fht` (FHT-Specification at `e6ba1c737c9c`):
+
+```text
+engine differential: 512 inputs, engine @fair-bioheaders/core vs the JavaScript reference
+  conformance                   254 inputs, verdict equal 254
+  fht-v0.7.0                     93 inputs, verdict equal 53
+  reader-policy-counterparts     78 inputs, verdict equal 78
+  reader-policy-file             32 inputs, verdict equal 32
+  reader-policy-metadata         32 inputs, verdict equal 32
+  examples                        3 inputs, verdict equal 3
+  parent-links-fht-suite         10 inputs, verdict equal 10
+  parent-links-fht-v0.7.0        10 inputs, verdict equal 9
+declared differences observed: 322; undeclared: 0; misfiled: 0; stale declarations: 0
+```
+
+Every difference has to be declared in `test/engine-differences.json` with its
+field, a condition the script checks, the input ids and a reason. The run fails on
+an undeclared difference, on a declared one whose condition does not hold
+(misfiled), and on a declaration no input exercises any more (stale). Because a
+declared difference says the JavaScript reference is the incomplete side, each
+condition also holds the engine's value against an expectation the script computes
+without either reader (`oracle()`): the input minus its leading header block for a
+strip, the SHA-512/256 of every byte but the single checksum line, the header block
+parsed by `js-yaml` directly and the selection it cites, and the manifest's verdict.
+The declared classes:
+
+| Field | Class | Inputs | Why it is not a disagreement to fix |
+| --- | --- | --- | --- |
+| checksum | `js-empty-on-rejection` | 80 | both reject; the reference stops before hashing and reports empty values; the engine's computed checksum equals the independent digest and its stated value is the one on the checksum line |
+| metadata | `js-empty-on-rejection` | 39 | both reject; the reference reports `{}` after a framing or YAML error; the engine's metadata equals the header block's own parse |
+| selection | `js-empty-on-rejection` | 28 | both reject; the reference stopped before selecting; the engine's selection is the one that parse cites |
+| selection | `js-v4-placeholder` | 7 | both answer `unsupported` (V4); the reference fills a placeholder selection, the engine reports none |
+| strip | `od5-engine-strips-malformed-checksum-line` | 48 | OD-5: strip follows the engine, which strips a block whose checksum line breaks R2, R5 or R6; the reference refused; the engine's output equals the input minus its header block |
+| strip | `od5-engine-refuses-without-g1` | 6 | OD-5: the engine refuses to strip GFF3 without a valid G1 line; the reference stripped it; both readers reject these inputs |
+| verdict | `released-fht-not-in-reference` | 36 | OD-2: released FHT is read by the engine; the reference has no released FHT and reads the citation as FHR (V5). The engine's verdict equals the manifest's |
+| verdict | `released-fht-c3-needs-parent-files` | 4 | the manifest's `invalid` comes only from a C3 `checked-fail` against a parent file v0.8.0 does not publish; the engine reads the file alone as valid. Acceptance declares the same 4 not-run; `--fht` compares their claims |
+| selection | `released-fht-not-in-reference` | 73 | the same cause, on selection |
+| parentLinks | `parent-type-read-from-parent` | 1 | exactly one claim of that one vector: JavaScript `checked-fail` (the manifest's), engine `not-checked`; see below |
+
+**C3 parent links stayed in JavaScript (OD-4 stage 2).** The decision was to move
+them only if every case agreed. 19 of 20 agree; on
+`fht-v070-fasta-parent-mixed-verdicts` claim 1 the engine answers `not-checked`
+(no supplied parent of the type) where the JavaScript check and the manifest answer
+`checked-fail`: the supplied parent cites the FHT draft by its raw-main URL, which
+the engine (no draft lane) reads as FHR. With the released counterpart parent the
+engine answers `checked-fail`. `verifyParentLinks` therefore stays JavaScript, and
+the difference is declared so that a change in either is noticed.
 
 ## Draft-lane evidence — measured 2026-11-20
 
-These consumer development lanes require explicit V7 opt-in and stay out of the
-shared 291-vector ledger. Family publication does not adopt a released selection
+These consumer development lanes run in JavaScript, require explicit V7 opt-in and
+stay out of the shared 319-vector ledger. Family publication does not adopt a released selection
 in this library. Native FHGM differs from the historical `x-fhgm-models` extension.
 
 | Artifact | Last-touch commit | SHA-256 | Downloaded bytes | Vectors / result |
@@ -185,8 +255,8 @@ snapshot. Previous measurements remain in provenance history. Historical Novembe
 18/19 scores of FHT82/FHGM62 describe the superseded pins, not this build.
 
 Every requested suite requires a complete pin. Missing, partial or mismatching
-provenance refuses scoring; absent suite paths fail. The checked-in default-gate
-golden, released schemas and shared 291 payloads are unchanged. Runtime performs no
+provenance refuses scoring; absent suite paths fail. That measurement predates spec
+001 and was taken against the v0.6.0 shared payloads. Runtime performs no
 upstream fetch, and freshness errors/404 controls remain failures rather than passes.
 
 ## Accounting the suite
@@ -214,7 +284,7 @@ recorded with the PR, because that one only counts on CI.
 
 The guard also checks the workflow itself (`test/workflow.test.mjs`): the primary
 `native` job must install and invoke no foreign runtime, must run every acceptance
-command, must contain no step allowed to fail softly, and any job that does install
+command (including the engine pin check and the engine differential), must contain no step allowed to fail softly, and any job that does install
 Python must say `supplemental` in its name. Adding a `setup-python` step to the
 primary job fails the test suite locally before CI ever runs it.
 
@@ -222,7 +292,8 @@ primary job fails the test suite locally before CI ever runs it.
 
 The suite is a pass/fail contract, not a differential, so three extra comparisons
 run against the released Python toolkit (`fair-bioheaders` 0.12.0 from PyPI, the
-version CI's `reference` job installs; last run 2026-11-18):
+version CI's `reference` job installs; last run 2026-11-18, before spec 001, on the
+JavaScript reader and the v0.6.0 vectors):
 
 ```text
 npm run capability:toolkit
@@ -249,16 +320,16 @@ found and fixed (see [`CAPABILITY.md`](CAPABILITY.md)).
 - It is not a claim that the website's browser tools, or `gff3-validator`'s Pyodide
   build, validate anything in JavaScript: they run CPython under Pyodide, and
   [fair-bioheaders.github.io#23](https://github.com/FAIR-bioHeaders/fair-bioheaders.github.io/issues/23)
-  rules on how that may be described. This library is separate and native, and its
-  results are its own.
+  rules on how that may be described. This library is separate, and its results
+  are its own (computed by the shared engine it pins).
 - It is not GFF3 feature validation. The FHGFF3 vectors cover the header and the
   container rules; feature lines, SO terms and biology belong to
   `gff3-validator`.
-- It is not FHT or FHGM support, at any version. Neither has a released contract,
-  and this build states no `schemaVersion`, no w3id URL and no registry row for
-  either. The rule-V7 lane recognises their pinned bytes behind an explicit caller
-  decision and warns on every record it reads that way; recognition is what V7
-  calls it, and the draft-lane counts above are never merged into this one.
+- It is not FHGM support, at any version, and not support for the FHT draft pin.
+  Released FHT (v0.7.0) is read by the engine and counted above. The rule-V7 lane
+  recognises the pinned draft bytes behind an explicit caller decision and warns on
+  every record it reads that way; recognition is what V7 calls it, and the
+  draft-lane counts above are never merged into this one.
 - It is not a release. Nothing here is published, tagged or merged by this work, and
   `version` in `package.json` is `0.0.0` to say so.
 
@@ -270,4 +341,4 @@ with `NOTHING SCORED`, no per-type counts and no total. The separate suite-check
 CLI also fails on an absent pin, including when invoked through a symlink. A run
 with no existing requested suite path exits 3 instead of reporting success.
 Historical `UNPINNED` measurements above describe earlier behavior, not the current
-posture. The released 291-vector ledger is unchanged; development pins were deliberately refreshed on 2026-11-20 as recorded above.
+posture. The shared ledger is 319 vectors since the v0.8.0 re-vendoring (spec 001); development pins were deliberately refreshed on 2026-11-20 as recorded above.

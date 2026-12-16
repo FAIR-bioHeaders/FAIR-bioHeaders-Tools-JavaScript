@@ -1,5 +1,6 @@
 .git
 .github
+!.github/engine-pin.json
 node_modules
 npm-debug.log*
 .DS_Store

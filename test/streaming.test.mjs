@@ -21,7 +21,7 @@ import { gzipSync } from 'node:zlib';
 
 import { HeaderScanner } from '../src/scan.js';
 import { computeChecksum } from '../src/checksum.js';
-import { decompress, inspectBytes, inspectFile, inspectFileAsync, inspectStream, stripBytes, stripFile, stripFileTo } from '../src/reader.js';
+import { decompress, inspectBytes, inspectFile, inspectFileAsync, inspectStream, stripBytes, stripFile, stripFileTo } from '../src/js-reader.js';
 import { containerFor } from '../src/serializations.js';
 import { HeaderError } from '../src/errors.js';
 import { MINIMAL_FHR_LINES, buildFhgff3File, buildRawFasta, fhgmHeader } from '../testutil/fixtures.mjs';

@@ -129,10 +129,40 @@ if (!existsSync(conformanceProvenancePath)) {
     problems.push(`conformance: manifest lists ${manifest.vectors.length} vectors, provenance records ${conformance.vectors}`);
   }
   const named = new Set(manifest.vectors.map((vector) => vector.file));
+  // A retired vector whose bytes the release preserves names its file in the
+  // manifest's `retired` list; it is not run, but it is not a stray file either.
+  for (const retired of manifest.retired ?? []) if (typeof retired.file === 'string') named.add(retired.file);
+  // Sub-suites published inside conformance/ (v0.8.0): each has its own manifest,
+  // whose count and digest the provenance records; their files are named by that
+  // manifest, or (reader-policy/) belong to a sub-suite read through its own pin.
+  const exempt = new Set(['README.md', 'manifest.json', 'toolkit-pin.json']);
+  const exemptPrefixes = [];
+  for (const [name, sub] of Object.entries(conformance.subSuites ?? {})) {
+    const subManifestPath = join(conformanceRoot, sub.manifest);
+    if (!existsSync(subManifestPath)) {
+      problems.push(`conformance/${sub.manifest}: missing (sub-suite ${name})`);
+      continue;
+    }
+    if (sha256File(subManifestPath) !== sub.manifestSha256) problems.push(`conformance/${sub.manifest} does not match its recorded digest`);
+    exempt.add(sub.manifest);
+    const dir = sub.manifest.slice(0, sub.manifest.lastIndexOf('/') + 1);
+    const subManifest = JSON.parse(readFileSync(subManifestPath, 'utf8'));
+    if (Array.isArray(subManifest.vectors)) {
+      if (subManifest.vectors.length !== sub.vectors) problems.push(`conformance/${sub.manifest}: lists ${subManifest.vectors.length} vectors, provenance records ${sub.vectors}`);
+      for (const vector of subManifest.vectors) {
+        const file = `${dir}${vector.file}`;
+        named.add(file);
+        if (!(file in recorded)) problems.push(`conformance/${file}: named by a ${name} vector, missing from provenance`);
+      }
+    } else {
+      exemptPrefixes.push(dir);
+    }
+  }
   for (const name of Object.keys(recorded)) {
-    if (name === 'README.md' || name === 'manifest.json') continue;
+    if (exempt.has(name) || exemptPrefixes.some((prefix) => name.startsWith(prefix))) continue;
     if (!named.has(name)) problems.push(`conformance/${name}: present in the tree, named by no vector`);
   }
+  if (Object.keys(recorded).length !== conformance.files) problems.push(`conformance: provenance records ${Object.keys(recorded).length} files, says ${conformance.files}`);
   for (const name of named) {
     if (!(name in recorded)) problems.push(`conformance/${name}: named by a vector, missing from provenance`);
   }

@@ -25,11 +25,13 @@ jobs:
         node: ['20', '22', '24']
     steps:
       # This job is the acceptance gate, and it is the reason there is no
-      # setup-python step anywhere in it. Everything below runs on Node's own
-      # runtime: `node --test` for the suites, `node:crypto` for SHA-512/256, and
-      # the JavaScript runner and guard in scripts/. A reference comparison against
-      # the Python toolkit exists too - it is the `reference` job below, labelled
-      # supplemental, and it is not what accepts this library.
+      # setup-python step anywhere in it. Everything below runs on Node: the
+      # package's checks run in the pinned engine (@fair-bioheaders/core, a
+      # WebAssembly module installed by npm ci and checked against
+      # .github/engine-pin.json), and `node --test`, the runner, the guard and the
+      # engine differential are JavaScript in scripts/. A reference comparison
+      # against the Python toolkit exists too - it is the `reference` job below,
+      # labelled supplemental, and it is not what accepts this library.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
@@ -41,6 +43,8 @@ jobs:
         run: npm ci --ignore-scripts
       - name: Vendored copies and pinned drafts still match their provenance
         run: node scripts/check-vendoring.mjs
+      - name: Engine pin - the installed @fair-bioheaders/core is the build .github/engine-pin.json records
+        run: node scripts/check-engine-pin.mjs
       - name: Check the licence in LICENSE and package.json
         run: node scripts/check-license.mjs
       - name: Docs match the registry, and the capability matrix is current
@@ -57,6 +61,15 @@ jobs:
         run: |
           set -euo pipefail
           node scripts/run-conformance.mjs | tee conformance-table.txt
+      # Until the JavaScript checks are retired (OD-6), every input is read by the
+      # engine and by the JavaScript reference; any difference not declared in
+      # test/engine-differences.json, and any declared one that no longer occurs,
+      # fails. (test/engine-differential.test.mjs runs the same inside npm test;
+      # this step keeps the per-corpus table as an artifact.)
+      - name: Engine differential - engine path against the JavaScript reference
+        run: |
+          set -euo pipefail
+          node scripts/engine-differential.mjs --json engine-differential.json | tee engine-differential.txt
       - name: Upload the native test report and the vector table
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -65,7 +78,44 @@ jobs:
           path: |
             test-report.json
             conformance-table.txt
+            engine-differential.json
+            engine-differential.txt
           if-no-files-found: error
+
+  engine-provenance:
+    name: Engine provenance - the pinned @fair-bioheaders/core is the attested Tools release (network, not acceptance)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      attestations: read
+    # The offline pin check in the native job proves the installed engine is the
+    # pinned build. This job proves the pinned build is what FAIR-bioHeaders-Tools
+    # released: the tag peels to the pinned commit, the release asset has the
+    # pinned npm integrity and carries the SLSA provenance attestation of the Tools
+    # release workflow, and the registry signatures verify.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install exact dependency pins
+        run: npm ci --ignore-scripts
+      - name: Registry signatures of the installed packages
+        run: npm audit signatures
+      - name: Tag, commit and release asset against .github/engine-pin.json
+        run: node scripts/ci/engine-provenance.mjs --out "$RUNNER_TEMP/engine"
+      - name: SLSA provenance attestation of the release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo=$(node -p "require('./.github/engine-pin.json').repository")
+          version=$(node -p "require('./.github/engine-pin.json').version")
+          gh attestation verify "$RUNNER_TEMP/engine/fair-bioheaders-core-$version.tgz" --repo "$repo"
 
   reference:
     name: Differential against the released Python toolkit (supplemental evidence, not acceptance)
@@ -254,6 +304,14 @@ jobs:
         run: |
           set -euo pipefail
           node scripts/capability/draft-vectors.mjs --fht .upstream/FHT-Specification --fhgm .upstream/FHGM-Specification --verbose | tee draft-lane-evidence.txt
+      # OD-4 stage 2: C3 moves to the engine only if the engine agrees with the
+      # JavaScript C3 on every parent-link case. The parent files live in the FHT
+      # suite, so the parent-link half of the engine differential runs here; its one
+      # declared difference is why C3 stays JavaScript (test/engine-differences.json).
+      - name: Engine differential with the C3 parent-link cases
+        run: |
+          set -euo pipefail
+          node scripts/engine-differential.mjs --fht .upstream/FHT-Specification | tee -a draft-lane-evidence.txt
       - name: Upload the draft-lane evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

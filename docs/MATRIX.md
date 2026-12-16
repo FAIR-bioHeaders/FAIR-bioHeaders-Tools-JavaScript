@@ -8,14 +8,14 @@ capability the code has and the documentation does not mention.
 
 The registry renders 210 cells (5 types x 7 operations x 6 serializations) and 38 distinct reasons.
 
-Baseline: FAIR-bioHeaders-Specification v0.6.0 - FHR '2.1', FHP '1.2', FHGFF3 '1.2'.
+Baseline: FAIR-bioHeaders-Specification v0.8.0 - FHR '2.1', FHP '1.2', FHGFF3 '1.2', FHT '1.0'.
 
 ## How to read a cell
 
 | Mark | Meaning |
 | --- | --- |
-| `yes` | implemented here, checked by the native test suite |
-| `draft lane` | implemented here, but only where the caller passed `{drafts: [...]}`; the result is labelled draft and is never a released-contract result |
+| `yes` | implemented by this package and checked by its test suite: by the pinned engine (`@fair-bioheaders/core`, `.github/engine-pin.json`) unless the footnote names the JavaScript path |
+| `draft lane` | implemented here in JavaScript, but only where the caller passed `{drafts: [...]}`; the result is labelled draft and is never a released-contract result |
 | `no` | not implemented: `not-supported-yet`, with the reason in the footnote |
 | `n/a` | the cell is not a gap: the dimension does not apply to that type or serialization, and the footnote says who owns it |
 
@@ -27,76 +27,75 @@ reason is at the end of this file.
 ### FHR - released
 
 ```text
-FHR: released, 7 contract copies (v0.3.0 = 1, v0.3.1 = 1, v0.4.0 = 2.0, v0.4.1 = 2.0, v0.4.2 = 2.0, v0.5.0 = 2.1, v0.6.0 = 2.1); a record is checked against the copy its own citation selects
+FHR: released, 10 contract copies (v0.3.0 = 1, v0.3.1 = 1, v0.4.0 = 2.0, v0.4.1 = 2.0, v0.4.2 = 2.0, v0.5.0 = 2.1, v0.6.0 = 2.1, v0.6.1 = 2.1, v0.7.0 = 2.1, v0.8.0 = 2.1); the engine checks a record against the contract its own citation selects
 ```
 
 | operation \ serialization | fasta | gfa | gff3 | model-records | jsonld | microdata |
 | --- | --- | --- | --- | --- | --- | --- |
-| read the header | yes | yes | n/a [^1] | n/a [^2] | no [^3] | no [^4] |
-| select the contract | yes [^5] | yes [^5] | n/a [^1] | n/a [^2] | no [^3] | no [^4] |
-| validate against it | yes [^6] | yes [^6] | n/a [^1] | n/a [^2] | no [^3] | no [^4] |
-| verify the checksum | yes [^7] | yes [^7] | n/a [^1] | n/a [^2] | no [^3] | no [^4] |
-| verify parent links | no [^8] | no [^8] | n/a [^1] | n/a [^2] | no [^3] | no [^4] |
-| strip the header | yes [^9] | yes [^9] | n/a [^1] | n/a [^2] | no [^3] | no [^4] |
-| write a header | no [^10] | no [^10] | no [^10] | no [^10] | no [^10] | no [^10] |
+| read the header | yes [^1] | yes [^1] | n/a [^2] | n/a [^3] | no [^4] | no [^5] |
+| select the contract | yes [^6] | yes [^6] | n/a [^2] | n/a [^3] | no [^4] | no [^5] |
+| validate against it | yes [^7] | yes [^7] | n/a [^2] | n/a [^3] | no [^4] | no [^5] |
+| verify the checksum | yes [^8] | yes [^8] | n/a [^2] | n/a [^3] | no [^4] | no [^5] |
+| verify parent links | no [^9] | no [^9] | n/a [^2] | n/a [^3] | no [^4] | no [^5] |
+| strip the header | yes [^10] | yes [^10] | n/a [^2] | n/a [^3] | no [^4] | no [^5] |
+| write a header | no [^11] | no [^11] | no [^11] | no [^11] | no [^11] | no [^11] |
 
-Contracts bundled (from `schemas/provenance.json`): v0.3.0 = '1', v0.3.1 = '1', v0.4.0 = '2.0', v0.4.1 = '2.0', v0.4.2 = '2.0', v0.5.0 = '2.1', v0.6.0 = '2.1'.
+Contracts bundled (from `schemas/provenance.json`; the engine reads the same releases from its own bundle): v0.3.0 = '1', v0.3.1 = '1', v0.4.0 = '2.0', v0.4.1 = '2.0', v0.4.2 = '2.0', v0.5.0 = '2.1', v0.6.0 = '2.1', v0.6.1 = '2.1', v0.7.0 = '2.1', v0.8.0 = '2.1'.
 
 ### FHP - released
 
 ```text
-FHP: released, 5 contract copies (v0.4.0 = 1.0, v0.4.1 = 1.0, v0.4.2 = 1.0, v0.5.0 = 1.1, v0.6.0 = 1.2); a record is checked against the copy its own citation selects
+FHP: released, 8 contract copies (v0.4.0 = 1.0, v0.4.1 = 1.0, v0.4.2 = 1.0, v0.5.0 = 1.1, v0.6.0 = 1.2, v0.6.1 = 1.2, v0.7.0 = 1.2, v0.8.0 = 1.2); the engine checks a record against the contract its own citation selects
 ```
 
 | operation \ serialization | fasta | gfa | gff3 | model-records | jsonld | microdata |
 | --- | --- | --- | --- | --- | --- | --- |
-| read the header | yes | n/a [^11] | n/a [^12] | n/a [^13] | n/a [^14] | n/a [^15] |
-| select the contract | yes [^5] | n/a [^11] | n/a [^12] | n/a [^13] | n/a [^14] | n/a [^15] |
-| validate against it | yes [^6] | n/a [^11] | n/a [^12] | n/a [^13] | n/a [^14] | n/a [^15] |
-| verify the checksum | yes [^7] | n/a [^11] | n/a [^12] | n/a [^13] | n/a [^14] | n/a [^15] |
-| verify parent links | no [^8] | n/a [^11] | n/a [^12] | n/a [^13] | n/a [^14] | n/a [^15] |
-| strip the header | yes [^9] | n/a [^11] | n/a [^12] | n/a [^13] | n/a [^14] | n/a [^15] |
-| write a header | no [^10] | no [^10] | no [^10] | no [^10] | no [^10] | no [^10] |
+| read the header | yes [^1] | n/a [^12] | n/a [^13] | n/a [^14] | n/a [^15] | n/a [^16] |
+| select the contract | yes [^6] | n/a [^12] | n/a [^13] | n/a [^14] | n/a [^15] | n/a [^16] |
+| validate against it | yes [^7] | n/a [^12] | n/a [^13] | n/a [^14] | n/a [^15] | n/a [^16] |
+| verify the checksum | yes [^8] | n/a [^12] | n/a [^13] | n/a [^14] | n/a [^15] | n/a [^16] |
+| verify parent links | no [^9] | n/a [^12] | n/a [^13] | n/a [^14] | n/a [^15] | n/a [^16] |
+| strip the header | yes [^10] | n/a [^12] | n/a [^13] | n/a [^14] | n/a [^15] | n/a [^16] |
+| write a header | no [^11] | no [^11] | no [^11] | no [^11] | no [^11] | no [^11] |
 
-Contracts bundled (from `schemas/provenance.json`): v0.4.0 = '1.0', v0.4.1 = '1.0', v0.4.2 = '1.0', v0.5.0 = '1.1', v0.6.0 = '1.2'.
+Contracts bundled (from `schemas/provenance.json`; the engine reads the same releases from its own bundle): v0.4.0 = '1.0', v0.4.1 = '1.0', v0.4.2 = '1.0', v0.5.0 = '1.1', v0.6.0 = '1.2', v0.6.1 = '1.2', v0.7.0 = '1.2', v0.8.0 = '1.2'.
 
 ### FHGFF3 - released
 
 ```text
-FHGFF3: released, 5 contract copies (v0.4.0 = 1.0, v0.4.1 = 1.0, v0.4.2 = 1.0, v0.5.0 = 1.1, v0.6.0 = 1.2); a record is checked against the copy its own citation selects
+FHGFF3: released, 8 contract copies (v0.4.0 = 1.0, v0.4.1 = 1.0, v0.4.2 = 1.0, v0.5.0 = 1.1, v0.6.0 = 1.2, v0.6.1 = 1.2, v0.7.0 = 1.2, v0.8.0 = 1.2); the engine checks a record against the contract its own citation selects
 ```
 
 | operation \ serialization | fasta | gfa | gff3 | model-records | jsonld | microdata |
 | --- | --- | --- | --- | --- | --- | --- |
-| read the header | n/a [^16] | n/a [^17] | yes | n/a [^18] | n/a [^19] | n/a [^20] |
-| select the contract | n/a [^16] | n/a [^17] | yes [^5] | n/a [^18] | n/a [^19] | n/a [^20] |
-| validate against it | n/a [^16] | n/a [^17] | yes [^6] | n/a [^18] | n/a [^19] | n/a [^20] |
-| verify the checksum | n/a [^16] | n/a [^17] | yes [^7] | n/a [^18] | n/a [^19] | n/a [^20] |
-| verify parent links | n/a [^16] | n/a [^17] | no [^8] | n/a [^18] | n/a [^19] | n/a [^20] |
-| strip the header | n/a [^16] | n/a [^17] | yes [^9] | n/a [^18] | n/a [^19] | n/a [^20] |
-| write a header | no [^10] | no [^10] | no [^10] | no [^10] | no [^10] | no [^10] |
+| read the header | n/a [^17] | n/a [^18] | yes [^1] | n/a [^19] | n/a [^20] | n/a [^21] |
+| select the contract | n/a [^17] | n/a [^18] | yes [^6] | n/a [^19] | n/a [^20] | n/a [^21] |
+| validate against it | n/a [^17] | n/a [^18] | yes [^7] | n/a [^19] | n/a [^20] | n/a [^21] |
+| verify the checksum | n/a [^17] | n/a [^18] | yes [^8] | n/a [^19] | n/a [^20] | n/a [^21] |
+| verify parent links | n/a [^17] | n/a [^18] | no [^9] | n/a [^19] | n/a [^20] | n/a [^21] |
+| strip the header | n/a [^17] | n/a [^18] | yes [^10] | n/a [^19] | n/a [^20] | n/a [^21] |
+| write a header | no [^11] | no [^11] | no [^11] | no [^11] | no [^11] | no [^11] |
 
-Contracts bundled (from `schemas/provenance.json`): v0.4.0 = '1.0', v0.4.1 = '1.0', v0.4.2 = '1.0', v0.5.0 = '1.1', v0.6.0 = '1.2'.
+Contracts bundled (from `schemas/provenance.json`; the engine reads the same releases from its own bundle): v0.4.0 = '1.0', v0.4.1 = '1.0', v0.4.2 = '1.0', v0.5.0 = '1.1', v0.6.0 = '1.2', v0.6.1 = '1.2', v0.7.0 = '1.2', v0.8.0 = '1.2'.
 
-### FHT - draft
+### FHT - released
 
 ```text
-FHT: draft in this consumer, no released contract selection, no released version claim, no w3id alias and no registry row; FHT development records require schemaVersion 1.0; readable only through the V7 lane against FHT-Specification eb6c36d37771 (sha256 b62c4e227042...)
+FHT: released, 2 contract copies (v0.7.0 = 1.0, v0.8.0 = 1.0); the engine checks a record against the contract its own citation selects; its historical draft is also readable through the opt-in V7 lane against FHT-Specification eb6c36d37771 (sha256 b62c4e227042...)
 ```
 
 | operation \ serialization | fasta | gfa | gff3 | model-records | jsonld | microdata |
 | --- | --- | --- | --- | --- | --- | --- |
-| read the header | draft lane [^21] | n/a [^22] | n/a [^23] | n/a [^24] | n/a [^25] | n/a [^26] |
-| select the contract | draft lane [^27] | n/a [^22] | n/a [^23] | n/a [^24] | n/a [^25] | n/a [^26] |
-| validate against it | draft lane [^28] | n/a [^22] | n/a [^23] | n/a [^24] | n/a [^25] | n/a [^26] |
-| verify the checksum | draft lane [^29] | n/a [^22] | n/a [^23] | n/a [^24] | n/a [^25] | n/a [^26] |
-| verify parent links | draft lane [^30] | n/a [^22] | n/a [^23] | n/a [^24] | n/a [^25] | n/a [^26] |
-| strip the header | yes [^9] | n/a [^22] | n/a [^23] | n/a [^24] | n/a [^25] | n/a [^26] |
-| write a header | no [^10] | no [^10] | no [^10] | no [^10] | no [^10] | no [^10] |
+| read the header | yes [^22] | n/a [^23] | n/a [^24] | n/a [^25] | n/a [^26] | n/a [^27] |
+| select the contract | yes [^28] | n/a [^23] | n/a [^24] | n/a [^25] | n/a [^26] | n/a [^27] |
+| validate against it | yes [^29] | n/a [^23] | n/a [^24] | n/a [^25] | n/a [^26] | n/a [^27] |
+| verify the checksum | yes [^8] | n/a [^23] | n/a [^24] | n/a [^25] | n/a [^26] | n/a [^27] |
+| verify parent links | yes [^30] | n/a [^23] | n/a [^24] | n/a [^25] | n/a [^26] | n/a [^27] |
+| strip the header | yes [^10] | n/a [^23] | n/a [^24] | n/a [^25] | n/a [^26] | n/a [^27] |
+| write a header | no [^11] | no [^11] | no [^11] | no [^11] | no [^11] | no [^11] |
 
-No released selection, released registry row or consumer w3id alias. Read only through the
-The pinned development contract requires the record field `schemaVersion: 1.0`.
-V7 lane against FHT-Specification at eb6c36d37771918a754d12719a29cad1876fb73c (sha256 `b62c4e227042e162b43d2c461cfe6c3ece3806636ca88a4cf9b0b2f902fb1fc3`).
+Contracts bundled (from `schemas/provenance.json`; the engine reads the same releases from its own bundle): v0.7.0 = '1.0', v0.8.0 = '1.0'.
+The historical FHT draft is also readable through the opt-in V7 lane against FHT-Specification at eb6c36d37771918a754d12719a29cad1876fb73c (sha256 `b62c4e227042e162b43d2c461cfe6c3ece3806636ca88a4cf9b0b2f902fb1fc3`), in JavaScript.
 
 ### FHGM - draft, nested records inside an FHGFF3 header
 
@@ -112,7 +111,7 @@ FHGM: draft in this consumer, no released contract selection, no released versio
 | verify the checksum | n/a [^31] | n/a [^31] | n/a [^31] | n/a [^37] | n/a [^33] | n/a [^34] |
 | verify parent links | n/a [^31] | n/a [^31] | n/a [^31] | n/a [^35] | n/a [^33] | n/a [^34] |
 | strip the header | n/a [^31] | n/a [^31] | n/a [^31] | yes [^38] | n/a [^33] | n/a [^34] |
-| write a header | no [^10] | no [^10] | no [^10] | no [^10] | no [^10] | no [^10] |
+| write a header | no [^11] | no [^11] | no [^11] | no [^11] | no [^11] | no [^11] |
 
 No released selection, released registry row or consumer w3id alias. Read only through the
 V7 lane against FHGM-Specification at 06176262f9824f26d974a15d8feeebde1fbeb0a8 (sha256 `b7075e5872e0a5ffce5ae61c590ce182f1f219fa269413cad3b1a966753cfeae`).
@@ -120,7 +119,7 @@ V7 lane against FHGM-Specification at 06176262f9824f26d974a15d8feeebde1fbeb0a8 (
 ## Contract versions this build can select
 
 Selection is by the record's own `schema` citation under V1 to V6; a release with no
-vendored copy is reported `unsupported-version` and is never checked against a
+contract in the engine's bundle is reported `unsupported` and is never checked against a
 different contract (V4). Drafts appear here only as pins, because they have no
 release to name.
 
@@ -132,18 +131,29 @@ release to name.
 | FHR | released | v0.4.1 | '2.0' | `schemas/fhr-2.0.json` | V2 (raw tag), V3 (w3id) |
 | FHR | released | v0.4.2 | '2.0' | `schemas/fhr-2.0.json` | V2 (raw tag), V3 (w3id) |
 | FHR | released | v0.5.0 | '2.1' | `schemas/fhr-2.1.json` | V2 (raw tag), V3 (w3id) |
-| FHR | released | v0.6.0 | '2.1' | `schemas/fhr-2.1.json` | V1 (raw main), V2 (raw tag), V3 (w3id) |
+| FHR | released | v0.6.0 | '2.1' | `schemas/fhr-2.1.json` | V2 (raw tag), V3 (w3id) |
+| FHR | released | v0.6.1 | '2.1' | `schemas/fhr-2.1.json` | V2 (raw tag), V3 (w3id) |
+| FHR | released | v0.7.0 | '2.1' | `schemas/fhr-2.1.json` | V2 (raw tag), V3 (w3id) |
+| FHR | released | v0.8.0 | '2.1' | `schemas/fhr-2.1.json` | V1 (raw main), V2 (raw tag), V3 (w3id) |
 | FHP | released | v0.4.0 | '1.0' | `schemas/fhp-1.0.json` | V2 (raw tag), V3 (w3id) |
 | FHP | released | v0.4.1 | '1.0' | `schemas/fhp-1.0.json` | V2 (raw tag), V3 (w3id) |
 | FHP | released | v0.4.2 | '1.0' | `schemas/fhp-1.0.json` | V2 (raw tag), V3 (w3id) |
 | FHP | released | v0.5.0 | '1.1' | `schemas/fhp-1.1.json` | V2 (raw tag), V3 (w3id) |
-| FHP | released | v0.6.0 | '1.2' | `schemas/fhp-1.2.json` | V1 (raw main), V2 (raw tag), V3 (w3id) |
+| FHP | released | v0.6.0 | '1.2' | `schemas/fhp-1.2.json` | V2 (raw tag), V3 (w3id) |
+| FHP | released | v0.6.1 | '1.2' | `schemas/fhp-1.2.json` | V2 (raw tag), V3 (w3id) |
+| FHP | released | v0.7.0 | '1.2' | `schemas/fhp-1.2.json` | V2 (raw tag), V3 (w3id) |
+| FHP | released | v0.8.0 | '1.2' | `schemas/fhp-1.2.json` | V1 (raw main), V2 (raw tag), V3 (w3id) |
 | FHGFF3 | released | v0.4.0 | '1.0' | `schemas/fhgff3-1.0.json` | V2 (raw tag), V3 (w3id) |
 | FHGFF3 | released | v0.4.1 | '1.0' | `schemas/fhgff3-1.0.json` | V2 (raw tag), V3 (w3id) |
 | FHGFF3 | released | v0.4.2 | '1.0' | `schemas/fhgff3-1.0.json` | V2 (raw tag), V3 (w3id) |
 | FHGFF3 | released | v0.5.0 | '1.1' | `schemas/fhgff3-1.1.json` | V2 (raw tag), V3 (w3id) |
-| FHGFF3 | released | v0.6.0 | '1.2' | `schemas/fhgff3-1.2.json` | V1 (raw main), V2 (raw tag), V3 (w3id) |
-| FHT | draft | none - a draft takes no release form | none published | `drafts/fht-draft.json` | V7, only with an explicit `{drafts: [...]}` |
+| FHGFF3 | released | v0.6.0 | '1.2' | `schemas/fhgff3-1.2.json` | V2 (raw tag), V3 (w3id) |
+| FHGFF3 | released | v0.6.1 | '1.2' | `schemas/fhgff3-1.2.json` | V2 (raw tag), V3 (w3id) |
+| FHGFF3 | released | v0.7.0 | '1.2' | `schemas/fhgff3-1.2.json` | V2 (raw tag), V3 (w3id) |
+| FHGFF3 | released | v0.8.0 | '1.2' | `schemas/fhgff3-1.2.json` | V1 (raw main), V2 (raw tag), V3 (w3id) |
+| FHT | released | v0.7.0 | '1.0' | `schemas/fht-1.0.json` | V2 (raw tag), V3 (w3id) |
+| FHT | released | v0.8.0 | '1.0' | `schemas/fht-1.0.json` | V1 (raw main), V2 (raw tag), V3 (w3id) |
+| FHT (historical draft) | draft lane | none - the lane reads the pinned draft, not a release | none published | `drafts/fht-draft.json` | V7, only with an explicit `{drafts: [...]}` |
 | FHGM | draft | none - a draft takes no release form | none published | `drafts/fhgm-model-draft.json` | V7, only with an explicit `{drafts: [...]}` |
 
 The FHR 1 compatibility path (V6) reads a raw-main citation with `schemaVersion` the
@@ -234,7 +244,7 @@ identical to what the same bytes produce with the lane shut
 
 ## The shared suite this matrix is measured against
 
-Acceptance is the 291 vectors of FAIR-bioHeaders-Specification's shared
+Acceptance is the 319 vectors of FAIR-bioHeaders-Specification's shared
 suite (`npm run conformance`). None of them is an FHT or FHGM vector - the shared
 manifest publishes no draft contract, so V7 has no vector by design, and the two
 draft types' own suites stay in their own repositories and are run separately
@@ -242,45 +252,45 @@ draft types' own suites stay in their own repositories and are run separately
 
 | format | vectors | this build |
 | --- | --- | --- |
-| fasta | 98 | runnable: read, validate, verify checksum, strip |
-| fhgff3 | 38 | runnable: read, validate, verify checksum, strip |
-| fhp-fasta | 36 | runnable: read, validate, verify checksum, strip |
-| gfa | 56 | runnable: read, validate, verify checksum, strip |
-| jsonld | 37 | not run: no reader for this serialization here |
-| microdata | 26 | not run: no reader for this serialization here |
+| fasta | 107 | runnable: read, validate, verify checksum, strip |
+| fhgff3 | 46 | runnable: read, validate, verify checksum, strip |
+| fhp-fasta | 43 | runnable: read, validate, verify checksum, strip |
+| gfa | 58 | runnable: read, validate, verify checksum, strip |
+| jsonld | 38 | not run: no reader for this serialization here |
+| microdata | 27 | not run: no reader for this serialization here |
 
 ## Reasons, in full
 
-[^1]: FHR has no gff3 serialization: it is not defined for that container
-[^2]: FHR carries no nested model-record array: x-fhgm-models belongs to FHGFF3 headers
-[^3]: the canonical JSON-LD reader of docs/JSONLD.md (J1-J9) is not implemented: J3-J5 need a JSON-LD 1.1 processor, and this build reports the format not-run rather than scoring part of it
-[^4]: the HTML microdata reader of docs/MICRODATA.md (M1-M5) is not implemented: M2 needs HTML parsing with implied end tags, and this build reports the format not-run rather than scoring part of it
-[^5]: V1 to V6 over the vendored copies; an unavailable release is reported unsupported-version and never checked against another schema (V4)
-[^6]: draft/2020-12 with date and uri asserted, plus the non-empty and R14 warnings
-[^7]: R1-R5: SHA-512/256 over the exact bytes except the root checksum line and its terminator, canonical padded base64, compared as a string
-[^8]: a released contract states a parent checksum but publishes no rule that makes a recomputed mismatch a rejection, so nothing here recomputes a parent by default
-[^9]: byte operation on the leading header block; it needs no contract, so it behaves the same with the lane open or closed
-[^10]: there is no writer in this library at all: no combine, no checksum emission. Headers are created or edited with a tool that writes one
-[^11]: FHP has no gfa serialization: it is not defined for that container
-[^12]: FHP has no gff3 serialization: it is not defined for that container
-[^13]: FHP carries no nested model-record array: x-fhgm-models belongs to FHGFF3 headers
-[^14]: FHP has no jsonld serialization: it is not defined for that container
-[^15]: FHP has no microdata serialization: it is not defined for that container
-[^16]: FHGFF3 has no fasta serialization: it is not defined for that container
-[^17]: FHGFF3 has no gfa serialization: it is not defined for that container
-[^18]: FHGFF3 carries no nested model-record array: x-fhgm-models belongs to FHGFF3 headers
-[^19]: FHGFF3 has no jsonld serialization: it is not defined for that container
-[^20]: FHGFF3 has no microdata serialization: it is not defined for that container
-[^21]: FHT is a draft: this works only where the caller opened the rule-V7 lane for it, and the reading is labelled draft, not a released-contract result
-[^22]: FHT has no gfa serialization: it is not defined for that container
-[^23]: FHT has no gff3 serialization: it is not defined for that container
-[^24]: FHT carries no nested model-record array: x-fhgm-models belongs to FHGFF3 headers
-[^25]: FHT has no jsonld serialization: it is not defined for that container
-[^26]: FHT has no microdata serialization: it is not defined for that container
-[^27]: FHT is a draft: this works only where the caller opened the rule-V7 lane for it, and the reading is labelled draft, not a released-contract result; the lane recognises its pinned raw-main citation alone - a w3id or raw-tag URL for FHT stays "any other value" under V5
-[^28]: FHT is a draft: this works only where the caller opened the rule-V7 lane for it, and the reading is labelled draft, not a released-contract result; against the pinned draft bytes, with the V7 warning on the reading
-[^29]: FHT is a draft: this works only where the caller opened the rule-V7 lane for it, and the reading is labelled draft, not a released-contract result; the R1-R5 recomputation is the same code path as a released reading, only the contract behind it differs
-[^30]: FHT draft rule C3: a supplied parent file is recomputed and compared as an exact string, and a missing parent leaves the link unchecked and never verified
+[^1]: read by the pinned engine (@fair-bioheaders/core)
+[^2]: FHR has no gff3 serialization: it is not defined for that container
+[^3]: FHR carries no nested model-record array: x-fhgm-models belongs to FHGFF3 headers
+[^4]: the canonical JSON-LD reader of docs/JSONLD.md (J1-J9) is not implemented: J3-J5 need a JSON-LD 1.1 processor, and this build reports the format not-run rather than scoring part of it
+[^5]: the HTML microdata reader of docs/MICRODATA.md (M1-M5) is not implemented: M2 needs HTML parsing with implied end tags, and this build reports the format not-run rather than scoring part of it
+[^6]: V1 to V6 by the engine over its Specification v0.8.0 bundle; an unavailable release is reported unsupported and never checked against another schema (V4)
+[^7]: the engine's schema and family layers (draft/2020-12, formats asserted), plus its warnings
+[^8]: R1-R5 by the engine: SHA-512/256 over the exact bytes except the root checksum line and its terminator, canonical padded base64, compared as a string
+[^9]: a released contract states a parent checksum but publishes no rule that makes a recomputed mismatch a rejection, so nothing here recomputes a parent by default
+[^10]: the engine's strip: a byte operation on the leading header block; it needs no contract and does not verify the checksum (a block with a malformed checksum line is stripped; a GFF3 file without a valid G1 version line is refused)
+[^11]: there is no writer in this library at all: no combine, no checksum emission. Headers are created or edited with a tool that writes one
+[^12]: FHP has no gfa serialization: it is not defined for that container
+[^13]: FHP has no gff3 serialization: it is not defined for that container
+[^14]: FHP carries no nested model-record array: x-fhgm-models belongs to FHGFF3 headers
+[^15]: FHP has no jsonld serialization: it is not defined for that container
+[^16]: FHP has no microdata serialization: it is not defined for that container
+[^17]: FHGFF3 has no fasta serialization: it is not defined for that container
+[^18]: FHGFF3 has no gfa serialization: it is not defined for that container
+[^19]: FHGFF3 carries no nested model-record array: x-fhgm-models belongs to FHGFF3 headers
+[^20]: FHGFF3 has no jsonld serialization: it is not defined for that container
+[^21]: FHGFF3 has no microdata serialization: it is not defined for that container
+[^22]: read by the pinned engine (@fair-bioheaders/core); the historical FHT draft is also readable through the explicit V7 lane (JavaScript), against FHT-Specification eb6c36d37771
+[^23]: FHT has no gfa serialization: it is not defined for that container
+[^24]: FHT has no gff3 serialization: it is not defined for that container
+[^25]: FHT carries no nested model-record array: x-fhgm-models belongs to FHGFF3 headers
+[^26]: FHT has no jsonld serialization: it is not defined for that container
+[^27]: FHT has no microdata serialization: it is not defined for that container
+[^28]: V1 to V6 by the engine over its Specification v0.8.0 bundle; an unavailable release is reported unsupported and never checked against another schema (V4); the historical FHT draft is also readable through the explicit V7 lane (JavaScript), against FHT-Specification eb6c36d37771
+[^29]: the engine's schema and family layers (draft/2020-12, formats asserted, FHT C1 and C2), plus its warnings; the historical FHT draft is also readable through the explicit V7 lane (JavaScript), against FHT-Specification eb6c36d37771
+[^30]: FHT rule C3, in JavaScript (verifyParentLinks; not routed through the engine in this feature, see test/engine-differences.json): a supplied parent file is recomputed and compared as an exact string, and a missing parent leaves the link unchecked and never verified. On a V7 lane reading it runs with the `parents` resolver; on a released reading the caller passes reading.metadata to verifyParentLinks
 [^31]: FHGM is not a header type: it has no file header to read, select or strip of its own; FHGFF3 carries the records, and FHGFF3's own capabilities are reported under FHGFF3
 [^32]: FHGM is a draft: this works only where the caller opened the rule-V7 lane for it, and the reading is labelled draft, not a released-contract result
 [^33]: FHGM has no jsonld serialization: it is not defined for that container
@@ -288,6 +298,6 @@ draft types' own suites stay in their own repositories and are run separately
 [^35]: an FHGM record carries no schema, schemaVersion or checksum of its own: the file is routed by its FHGFF3 citation under V1 to V3, so there is no contract selection to make at the record
 [^36]: FHGM is a draft: this works only where the caller opened the rule-V7 lane for it, and the reading is labelled draft, not a released-contract result; K1 transport, K2 record contract, K3 modelId uniqueness, K4 feature-target resolution against the enclosing file's own row IDs or an injected resolver, K5 reference agreement and K6 predecessor verdicts are implemented here; K4 without a feature layer reports not-checked or unchecked, never a pass
 [^37]: the enclosing FHGFF3 file checksum covers every embedded record byte (docs/FORMAT.md R3); the record itself carries no checksum to verify; the recomputation is the FHGFF3 reading's, reported under FHGFF3/verifyChecksum/gff3
-[^38]: strip removes the enclosing FHGFF3 header block, which takes the records with it: it is a byte operation on the header lines and names no contract
+[^38]: the engine's strip removes the enclosing FHGFF3 header block, which takes the records with it: it is a byte operation on the header lines and names no contract
 
-Digest of this generated document: `17d49657993008f3581bf7b314fb3b5e`.
+Digest of this generated document: `5a2da6a2e3745904d118038541a00088`.

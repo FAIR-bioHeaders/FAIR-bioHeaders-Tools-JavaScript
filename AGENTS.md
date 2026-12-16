@@ -58,8 +58,8 @@ repositories (with `FAIR-bioHeaders-Tools-R`, `-Java` and `-Julia`) created
 | Repository | Role for this project |
 | --- | --- |
 | FAIR-bioHeaders-Specification | publication authority: the released contracts, the version registry, the format rules and the shared conformance vectors |
-| FAIR-bioHeaders-Tools | the Python toolkit and the family's reference implementation; not a dependency of this package |
-| this repository | a native JavaScript reader/validator/stripper for the released contracts, consumable on its own, plus the explicit rule-V7 lane for the two drafts |
+| FAIR-bioHeaders-Tools | the shared Rust engine; its WebAssembly build, published on npm as `@fair-bioheaders/core`, is this package's rule engine (exact pin in `.github/engine-pin.json`) |
+| this repository | a JavaScript reader/validator/stripper for the released contracts on Node.js, built on that engine (spec 001), plus the explicit rule-V7 lane for the two drafts, in JavaScript |
 
 David and Adam jointly hold schema and release authority
 ([GOVERNANCE.md](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Specification/blob/main/GOVERNANCE.md));
@@ -71,7 +71,7 @@ SeqCol digests or scientific relationships.
 
 ## What this library is, and the boundary that must not blur
 
-It is a new, independently consumable JavaScript library. It is **not** the browser
+It is an independently consumable JavaScript library. It is **not** the browser
 tooling on `fair-bioheaders.github.io`, and it is **not** `gff3-validator`'s Pyodide
 build. The family has already ruled
 ([fair-bioheaders.github.io#23](https://github.com/FAIR-bioHeaders/fair-bioheaders.github.io/issues/23))
@@ -79,8 +79,13 @@ that the website's FH\* validation must not be claimed as validation performed b
 JavaScript, because that page runs CPython under Pyodide. Keep that boundary
 explicit in README, `llms.txt`, docs and code comments, in both directions:
 
-- every check here is native JavaScript on `node:crypto`, `node:zlib` and `ajv`;
-  nothing shells out to Python or loads WebAssembly;
+- read, validate, checksum-verify and strip run in the shared engine,
+  `@fair-bioheaders/core` (the FAIR-bioHeaders-Tools Rust core as one WebAssembly
+  module, exact-pinned and checked by `npm run check:engine-pin`), with no
+  JavaScript fallback (spec 001, decisions of 2026-12-15). The rule-V7 lane, FHGM
+  and the C3 parent-link check stay JavaScript; `src/js-reader.js` is the lane and
+  the CI differential reference, never a fallback. Nothing shells out to Python,
+  needs a Rust toolchain, or fetches anything at run time;
 - the existing web tools are not prior art for this library and are not cited as
   evidence that it works;
 - a result from this library is never described as the website's result;
@@ -95,10 +100,13 @@ explicit in README, `llms.txt`, docs and code comments, in both directions:
 ## Historical pinned drafts take no release form here (rule V7)
 
 The shared project published FHT in `v0.7.0` and native FHGM in `v0.8.0`.
-This consumer still bundles historical owning-draft bytes. Its own
-`schemas/provenance.json` has no row for either addition; its opt-in lane has
-no released-contract support claim. Native FHGM differs from the historical
-FHGFF3 extension this library reads. Do not repin or adopt as documentation cleanup.
+Since spec 001 this consumer reads the v0.8.0 bundle through the engine, so
+released FHT has its registry rows in `schemas/provenance.json` (v0.7.0 and v0.8.0)
+and is read by the engine. Native FHGM is not implemented here: FHGM stays on the
+JavaScript lane, and native FHGM differs from the historical FHGFF3 extension this
+library reads. The consumer still bundles historical owning-draft bytes for the FHT
+draft and FHGM; those pins take no release form. Do not repin or adopt as
+documentation cleanup.
 
 This library implements the V7 lane, because V7 is a published rule about reader
 behaviour and the maintainer direction of 2026-11-14
@@ -129,16 +137,18 @@ change. What implementing the lane means, and what it must never mean:
   citation, the commit and the digest, and saying the result is not a
   released-contract result. A V7 reading reports `release: null` and
   `schemaVersion: null`.
-- **no release form, ever.** A w3id URL or a release-tag URL for a type the registry
-  does not list is still "any other value" under V5, with the lane open or shut. Do
-  not add FHT or FHGM to `schemas/provenance.json`, do not mint them a
-  `schemaVersion`, a tag URL or an alias, and never write that either type is
-  supported.
+- **no release form for a draft pin, ever.** A w3id URL or a release-tag URL for a
+  type the registry does not list is still "any other value" under V5, with the lane
+  open or shut. Do not add FHGM to `schemas/provenance.json`, do not mint the draft
+  pins a `schemaVersion`, a tag URL or an alias, and never write that FHGM is
+  supported. Released FHT is a released contract (from v0.7.0), not a draft pin.
 - **default behaviour unchanged.** `test/goldens/default-gate.json` is a per-vector
-  digest of the lane-off reading of all 291 shared vectors, captured from the
-  pre-lane tree; `test/default-gate.test.mjs` fails on any difference. Regenerating
-  that golden *is* a change to default behaviour: it needs its own reviewed
-  reason, never a drive-by rewrite.
+  digest of the lane-off engine reading of all 412 vectors (319 shared, 93 released
+  FHT) and the 3 examples, and `test/goldens/default-gate-js-reference.json` the same
+  for the JavaScript reference; `test/default-gate.test.mjs` fails on any
+  difference. Regenerating a golden *is* a change to default behaviour: it needs its
+  own commit with a reviewed reason, never a drive-by rewrite (the last was spec
+  001).
 - **FHGM is not a header type.** Its records carry no `schema`, ride inside an
   FHGFF3 header under the R15 key `x-fhgm-models`, and the file is routed by its
   released FHGFF3 citation under V1 to V3. The FHGM verdict is a separate block and
@@ -146,10 +156,11 @@ change. What implementing the lane means, and what it must never mean:
 - **no draft vectors vendored here.** A record that cites a draft stays in the
   development repository that owns it (V7). The draft suites are run as separate,
   labelled evidence — `node scripts/capability/draft-vectors.mjs --fht <checkout>
-  --fhgm <checkout>` — and their counts are never added to the shared 291.
+  --fhgm <checkout>` — and their counts are never added to the shared 319.
 
 `scripts/check-docs.mjs` enforces the release-form half: a w3id or release-tag URL
-for a draft, a registry row, a stated draft `schemaVersion`, a support claim, or a
+for a draft with no released contract (FHGM), a registry row for it, a stated draft
+`schemaVersion`, a support claim, or a
 document that names the lane without naming its pin and its opt-in condition fails
 the build. Do not relax that guard to land a change; if a documented fact reads as
 a release form, the fact is the bug.
@@ -178,9 +189,10 @@ biological resource versions. Do not assign a new version merely for implementin
 an existing contract, and do not give this package a version because the contracts
 moved: `package.json` stays `0.0.0` until a maintainer releases it.
 
-Selection is by the record's own `schema` value, per V1-V6, against the vendored
-copies. Never substitute current `main` for an unknown release; report
-`unsupported-version` instead (V4). Do not fetch schemas at run time.
+Selection is by the record's own `schema` value, per V1-V6, in the engine against
+its bundled v0.8.0 contracts (the JavaScript reference uses the vendored copies in
+`schemas/`). Never substitute current `main` for an unknown release; report
+`unsupported` instead (V4). Do not fetch schemas at run time.
 
 V7 sits beside V1, not inside it: it is a caller decision (`{drafts: [...]}`), it
 recognises only the pinned raw-main citation of the repository that owns the draft,
@@ -192,6 +204,9 @@ cannot drift from the code. Adding a type at publication is a row there plus a
 provenance row — not a rewrite.
 
 ## Dialect and digest are constraints, not preferences
+
+These hold for the engine and for the JavaScript reference and lane; the
+differential compares the two.
 
 - The contracts declare `"$schema": "https://json-schema.org/draft/2020-12/schema"`.
   Keep validation on ajv's 2020-12 build with `format` **asserted** (`date`, `uri`):
@@ -217,14 +232,21 @@ npm ci --ignore-scripts
 npm test                    # unit tests + the shared vectors, one test per vector
 npm run test:ci            # the same suite, accounted: zero tests, a missing vector or
                             # an unexplained skip fails, even when nothing failed
-npm run conformance         # per-format pass/fail/not-run table over the shared 291
+npm run conformance         # per-format pass/fail/not-run table over the 412 (319 shared + 93 FHT)
+npm run check:engine-pin    # the installed @fair-bioheaders/core is the pinned build (.github/engine-pin.json)
+node scripts/engine-differential.mjs   # engine vs the JavaScript reference; every difference declared
 npm run check:vendoring     # vendored bytes AND pinned drafts vs their provenance
 npm run check:drafts        # just the draft pins, against their recorded digests
 npm run check:docs          # docs/llms.txt vs the registry and the manifest, and the draft guard
 npm run check:matrix        # docs/MATRIX.md is what src/types.js renders; edit the code, not the doc
 npm run matrix              # regenerate docs/MATRIX.md after changing the registry
-npm run check:license       # LICENSE and package.json agree; body matches canonical MPL-2.0
+npm run check:license       # LICENSE and package.json agree; body matches canonical MPL-2.0; dependency licences
 ```
+
+The differential (`scripts/engine-differential.mjs`, with `--fht <checkout>` for the
+20 C3 parent-link cases) must report 0 undeclared, 0 misfiled and 0 stale
+differences against `test/engine-differences.json`. Add a declaration only with a
+reason a reviewer can check; never declare a difference to make CI green.
 
 Optional, and skipped with exit 3 (never silently passed) when the reference is
 absent:
@@ -249,7 +271,7 @@ depends on them.
 The draft-lane run is *labelled draft evidence*, not acceptance: it reads the
 development suites that live in the repositories owning FHT and FHGM, verifies each
 stated suite manifest against its own pin before scoring anything, and its counts are
-never added to the shared 291. The user-authorized CI repair on 2026-11-20 refreshed
+never added to the shared 319. The user-authorized CI repair on 2026-11-20 refreshed
 FHT contract and suite and FHGM suite deliberately. Current measured evidence is
 FHT **93 pass / 0 fail / 0 not-run** at suite `e6ba1c737c9c`, and FHGM **90 pass /
 0 fail / 2 not-run** at `e8e26d7cb902`. Exact independent artifact pins, prior-pin
@@ -274,7 +296,7 @@ print an unpinned count. Keep synthetic layer tests reachable by pinning their
 own manifest bytes, rather than bypassing this guard.
 
 Record the checks actually run, with counts, and say plainly what was not run:
-`microdata` (26 vectors) and `jsonld` (37) are not implemented here and must stay
+`microdata` (27 vectors) and `jsonld` (38) are not implemented here and must stay
 reported as not-run rather than being dropped from the table. A reported hole is a deliverable; a hole
 filled with a claim is a defect. For `AGENTS.md`-only changes,
 inspect the diff, links and repository identity and run `git diff --check`;
@@ -301,7 +323,9 @@ metadata. David Molik left USDA in February 2025; do not classify all contributo
 as government employees.
 
 Dependency licences are recorded as verified from the installed packages, not from
-memory (`ajv` MIT, `ajv-formats` MIT, `js-yaml` MIT as of 2026-11-14). If a
+memory (`ajv` MIT, `ajv-formats` MIT, `js-yaml` MIT as of 2026-11-14;
+`@fair-bioheaders/core` 0.9.0 MPL-2.0 with its third-party notice files as of
+2026-12-15), and `npm run check:license` re-checks them against the installed tree. If a
 candidate dependency genuinely conflicts with MPL-2.0, raise it as a maintainer
 decision instead of resolving it silently.
 
@@ -309,12 +333,12 @@ decision instead of resolving it silently.
 
 The native toolchain for this repository is **Rust and JavaScript** for
 implementation, tests and executable CI validation logic. JavaScript/Node is the
-current implementation, test and CI-validation language; no Rust code exists in
-this tree today. The shared Rust core and its Rust dependencies are permitted
-where required; Rust need not become a dependency of an otherwise independent
-implementation, and JavaScript remains independent where current maintainer
-direction says so. Do not describe this repository as an implemented Rust binding
-or introduce one through documentation-only changes.
+implementation, test and CI-validation language of this tree; no Rust code exists
+in it. The shared Rust core is used as its published WebAssembly build,
+`@fair-bioheaders/core`, installed from npm with an exact pin (spec 001, maintainer
+decision of 2026-12-15, following Tools spec 017: Java and JavaScript use a Wasm
+build of the engine); building or testing this repository needs no Rust toolchain.
+Do not describe this repository as a native Rust binding.
 
 Native JavaScript/Node libraries and standard JavaScript build/test/package tools
 are permitted. GitHub Actions workflow YAML and ordinary runner/shell orchestration
@@ -407,6 +431,11 @@ Source of truth: [`docs/REPOSITORY-CONTEXT.md`](https://github.com/FAIR-bioHeade
 
 Excluded: [bioconda-recipes](https://github.com/FAIR-bioHeaders/bioconda-recipes) is an upstream fork and does not receive federation policy merely because the fork exists.
 
+Note (2026-12-15): the FAIR-bioHeaders-Tools-JavaScript row above is copied from the
+source and predates spec 001; since then this package uses the shared Rust engine
+as WebAssembly. The source row is owned by FAIR-bioHeaders-Specification and is not
+edited here; its update is a follow-up there.
+
 Cross-cutting: this table is a routing map, not proof of implementation, adoption, release, publication or deployment. Source merge, installed behavior, publication, production compatibility and human acceptance are separate gates. MP-4 freezes, Q3b boundaries and the stopped Fulcrum book lane are not reopened by this documentation work. Deposition policy stays in `docs/DEPOSITION-STRATEGY.md`.
 
 ` + "\n"
@@ -453,6 +482,8 @@ Only this tree. Concretely:
 - the public surface is ESM JavaScript on Node 20+, with no build step and no
   generated files; there is no bundler, no TypeScript emit and no browser entry;
 - `src/` is the library, `scripts/run-conformance.mjs` is the acceptance runner,
+  `scripts/check-engine-pin.mjs` checks the installed engine,
+  `scripts/engine-differential.mjs` compares it with the JavaScript reference,
   `scripts/check-test-report.mjs` is the accounting guard, `scripts/make-matrix.mjs`
   renders `docs/MATRIX.md`, `scripts/capability/` holds the dependency study, the
   toolkit differentials and the draft-lane runner, `scripts/ci/` holds the workflow
@@ -467,9 +498,11 @@ Only this tree. Concretely:
 - `drafts/` holds the rule-V7 draft contracts: pinned bytes with their own
   `provenance.json`, digested like everything else, never a released copy and
   never listed in `schemas/provenance.json`;
-- implementation scope today is read + validate + checksum-verify + strip, in one
-  bounded pass over the input (`src/scan.js`), with streaming input
-  (`inspectStream`, `inspectFileAsync`) and streaming strip output (`stripFileTo`).
+- implementation scope today is read + validate + checksum-verify + strip, in the
+  engine (`src/engine.js` loads and checks it, `src/reader.js` is the asynchronous
+  API), with streaming input (`inspectStream`, `inspectFile`) and streaming strip
+  output (`stripFileTo`); `src/js-reader.js` and the modules it uses are the V7 lane
+  and the differential reference.
   A writer (`combine`), a CLI, JSON-LD/microdata readers, gzip output, published
   type declarations and browser support are all explicitly *not* implemented — see `docs/CONFORMANCE.md` for the consequences
   rather than an empty promise;

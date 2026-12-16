@@ -1,7 +1,7 @@
 {
   "name": "fair-bioheaders",
   "version": "0.0.0",
-  "description": "Read, validate and strip FAIR-bioHeaders (FHR, FHP, FHGFF3) headers in JavaScript: native Node.js, no Python or WebAssembly; an opt-in rule-V7 lane reads the FHT and FHGM drafts against digest-pinned bytes",
+  "description": "Read, validate and strip FAIR-bioHeaders (FHR, FHP, FHGFF3, FHT) headers on Node.js through the shared FAIR-bioHeaders engine (@fair-bioheaders/core, WebAssembly); an opt-in rule-V7 lane reads the FHT draft and historical FHGM against digest-pinned bytes",
   "type": "module",
   "license": "MPL-2.0",
   "repository": {
@@ -17,6 +17,8 @@
     "FHR",
     "FHP",
     "FHGFF3",
+    "FHT",
+    "WebAssembly",
     "bioinformatics",
     "FASTA",
     "GFA",
@@ -60,9 +62,11 @@
     "capability:toolkit": "node scripts/capability/toolkit-crosscheck.mjs conformance",
     "capability:draft": "node scripts/capability/draft-vectors.mjs",
     "check:docs": "node scripts/check-docs.mjs --commands",
-    "check:license": "node scripts/check-license.mjs"
+    "check:license": "node scripts/check-license.mjs",
+    "check:engine-pin": "node scripts/check-engine-pin.mjs"
   },
   "dependencies": {
+    "@fair-bioheaders/core": "0.9.0",
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",
     "js-yaml": "5.5.0"

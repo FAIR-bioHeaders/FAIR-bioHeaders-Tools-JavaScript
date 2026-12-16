@@ -121,11 +121,10 @@ describe('the declared ajv configuration', () => {
     assert.equal(AJV_CONFIG.validateFormats, true, 'and the attempt must not have changed the value');
   });
 
-  it('is reachable from the public entry point', () => {
+  it('is no longer part of the public entry point (spec 001: the engine validates; ajv serves the JavaScript reference and the V7 lane)', () => {
     for (const name of ['AJV_CONFIG', 'AJV_ENTRY', 'AJV_FORMATS', 'createCompiler']) {
-      assert.ok(name in publicApi, `src/index.js must export ${name}: the study and the tests read the configuration through the public surface, so a consumer can too`);
+      assert.ok(!(name in publicApi), `src/index.js must not export ${name}: the package's validation runs in the engine, and the ajv configuration is internal to the JavaScript reference`);
     }
-    assert.equal(publicApi.AJV_CONFIG, AJV_CONFIG, 'and it must be the same object, not a second copy');
   });
 
   it('names the draft/2020-12 entry point, which the released bytes insist on', () => {
@@ -151,11 +150,11 @@ describe('the declared ajv configuration', () => {
 });
 
 describe('what the declared strict settings are worth', () => {
-  it('compiles all 17 bundled contract copies in silence', () => {
+  it('compiles all 28 bundled contract copies in silence', () => {
     // Silence is the point: `strict: true` is affordable on these bytes only because they
     // provoke no strict-mode complaint beyond the two that are relaxed. If a re-vendor
     // makes this noisy, that is a real finding about new bytes, not a test to relax.
-    assert.equal(bundled.length, 17, 'the set under test is the 17 copies v0.3.0-v0.6.0 publish');
+    assert.equal(bundled.length, 28, 'the set under test is the 28 copies v0.3.0-v0.8.0 publish (FHT at v0.7.0 and v0.8.0)');
     const { instance, logged } = instrumented();
     const failures = [];
     for (const [type, release] of bundled) {

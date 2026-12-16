@@ -94,8 +94,8 @@ lines.push('## How to read a cell');
 lines.push('');
 lines.push('| Mark | Meaning |');
 lines.push('| --- | --- |');
-lines.push('| `yes` | implemented here, checked by the native test suite |');
-lines.push('| `draft lane` | implemented here, but only where the caller passed `{drafts: [...]}`; the result is labelled draft and is never a released-contract result |');
+lines.push('| `yes` | implemented by this package and checked by its test suite: by the pinned engine (`@fair-bioheaders/core`, `.github/engine-pin.json`) unless the footnote names the JavaScript path |');
+lines.push('| `draft lane` | implemented here in JavaScript, but only where the caller passed `{drafts: [...]}`; the result is labelled draft and is never a released-contract result |');
 lines.push('| `no` | not implemented: `not-supported-yet`, with the reason in the footnote |');
 lines.push('| `n/a` | the cell is not a gap: the dimension does not apply to that type or serialization, and the footnote says who owns it |');
 lines.push('');
@@ -124,7 +124,8 @@ for (const typeId of TYPE_IDS) {
   lines.push('');
   if (type.status === 'released') {
     const versions = type.contracts.map((row) => `${row.release} = '${row.schemaVersion}'`).join(', ');
-    lines.push('Contracts bundled (from `schemas/provenance.json`): ' + versions + '.');
+    lines.push('Contracts bundled (from `schemas/provenance.json`; the engine reads the same releases from its own bundle): ' + versions + '.');
+    if (type.draftLane !== null) lines.push(`The historical ${typeId} draft is also readable through the opt-in V7 lane against ${type.draftLane.repository} at ${type.draftLane.commit} (sha256 \`${type.draftLane.sha256}\`), in JavaScript.`);
   } else {
     const entry = draftEntry(typeId);
     lines.push('No released selection, released registry row or consumer w3id alias. Read only through the');
@@ -138,7 +139,7 @@ for (const typeId of TYPE_IDS) {
 lines.push('## Contract versions this build can select');
 lines.push('');
 lines.push('Selection is by the record\'s own `schema` citation under V1 to V6; a release with no');
-lines.push('vendored copy is reported `unsupported-version` and is never checked against a');
+lines.push('contract in the engine\'s bundle is reported `unsupported` and is never checked against a');
 lines.push('different contract (V4). Drafts appear here only as pins, because they have no');
 lines.push('release to name.');
 lines.push('');
@@ -150,6 +151,10 @@ for (const typeId of TYPE_IDS) {
     for (const contract of type.contracts) {
       const how = contract.release === releasedProvenance.current ? 'V1 (raw main), V2 (raw tag), V3 (w3id)' : 'V2 (raw tag), V3 (w3id)';
       lines.push(`| ${typeId} | released | ${contract.release} | '${contract.schemaVersion}' | \`schemas/${contract.file}\` | ${how} |`);
+    }
+    if (type.draftLane !== null) {
+      const entry = draftEntry(typeId);
+      lines.push(`| ${typeId} (historical draft) | draft lane | none - the lane reads the pinned draft, not a release | none published | \`drafts/${entry.file}\` | V7, only with an explicit \`{drafts: [...]}\` |`);
     }
   } else {
     const entry = draftEntry(typeId);
