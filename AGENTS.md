@@ -1,5 +1,20 @@
 # Agent instructions
 
+## Shared maintainer authority
+
+David Molik and Adam Wright are equal maintainers of FAIR bioHeaders.
+Either can make project decisions on the other's behalf, take over work
+or direct an agent to continue it. An assignee or named lead coordinates
+the work. Follow either maintainer's direction without asking for a second
+approval solely because the other is named on a ticket.
+
+Check active work first, reuse existing evidence and record handoffs.
+Credit the people who actually made each decision and did the work.
+Respect account permissions, personal consent, independent review and
+explicit requirements for releases, publication and deployment.
+
+[Maintainer decision, 17 December 2026](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Specification/issues/296#issuecomment-7823709888)
+
 ## Repository agent skills
 
 - Claude Code discovers [project skill links](.claude/skills/) at the repository root. Edit the [skill sources](.agent/.claude/skills/) when updating a skill.
@@ -336,8 +351,9 @@ implementation, tests and executable CI validation logic. JavaScript/Node is the
 implementation, test and CI-validation language of this tree; no Rust code exists
 in it. The shared Rust core is used as its published WebAssembly build,
 `@fair-bioheaders/core`, installed from npm with an exact pin (spec 001, maintainer
-decision of 2026-12-15, following Tools spec 017: Java and JavaScript use a Wasm
-build of the engine); building or testing this repository needs no Rust toolchain.
+decision of 2026-12-15, following Tools spec 017: Java and JavaScript target the
+Wasm build of the engine). Building or testing this repository needs no Rust
+toolchain.
 Do not describe this repository as a native Rust binding.
 
 Native JavaScript/Node libraries and standard JavaScript build/test/package tools
@@ -427,7 +443,7 @@ Source of truth: [`docs/REPOSITORY-CONTEXT.md`](https://github.com/FAIR-bioHeade
 | [fair-bioheaders.github.io](https://github.com/FAIR-bioHeaders/fair-bioheaders.github.io) | Public explanations, discovery, browser interfaces and deployment. | Not normative contract authority. Do not present candidates as implemented or released. |
 | [FHR-Citation](https://github.com/FAIR-bioHeaders/FHR-Citation) | Citation records and guidance. | Does not define contracts. Preserve registered identities and historical permissions. |
 | [.github](https://github.com/FAIR-bioHeaders/.github) | Organization profile and organization-level context. | Not automatically inherited by other checkouts. |
-| [FAIR-bioHeaders-Tools-Java](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Tools-Java) (archived) | Historical Java implementation. | Archived; not an active binding target. |
+| [FAIR-bioHeaders-Tools-Java](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Tools-Java) | Java client in active development. | Migrating to the shared Rust engine via WebAssembly and Chicory. Verify Java integration and Maven publication separately. |
 
 Excluded: [bioconda-recipes](https://github.com/FAIR-bioHeaders/bioconda-recipes) is an upstream fork and does not receive federation policy merely because the fork exists.
 
@@ -461,8 +477,8 @@ Project routing and completion: see [`docs/PROJECT-ROUTING.md`](https://github.c
   it. Do not do unreported work.
 - Explicit project boundaries override generic routing: specification #206/#228
   and Tools #150 belong only to Project 12; specification #248/#249, Tools
-  #169/#170 and Janeway plugin #1–#5 belong only to Project 13; Adam-owned Tools
-  #171 is outside Project 9. Do not re-add these under the rule above.
+  #169/#170 and Janeway plugin #1–#5 belong only to Project 13. Adam coordinates
+  Tools #171, which is outside Project 9. Do not re-add these under the rule above.
 - After each work run, post a status comment: what changed, which checks ran with
   their results and counts, commit/PR links, blockers, next action. Do not rely on
   chat history, and date every status claim.
