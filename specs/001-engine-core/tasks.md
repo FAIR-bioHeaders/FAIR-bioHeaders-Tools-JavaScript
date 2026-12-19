@@ -71,7 +71,10 @@
 
 ## Later (not in this feature)
 
-- [ ] T029 OD-4 (3): FHGM through the engine once its report is complete (every failing rule, B1, the feature layer); tracked in FAIR-bioHeaders-Tools (gaps note prepared outside the repository).
+- [ ] T029 OD-4 (3): FHGM through the engine once its report is complete (every failing rule, B1, the feature layer); tracked in FAIR-bioHeaders-Tools#326.
+  - Candidate: `src/fhgm-engine.js` delegates exact file-local bytes and predecessor bytes. Run
+    `node scripts/capability/fhgm-report.mjs FHGM_CHECKOUT WASM_CRATE MODULE` against the reviewed manifest and matching host/module.
+  - Keep the JS reference and public V7 path until the evidence-capable package is pinned, external K4 inputs and parsed-history callers are covered, and record-level diagnostics and streaming have passed differential checks.
 - [ ] T030 OD-4 (2) again: C3 through the engine once the parent-link difference is resolved.
 - [ ] T031 OD-4 (4): retire the V7 FHT draft lane in favour of released FHT.
 - [ ] T032 OD-6: delete the JavaScript rule path and `ajv`, `ajv-formats`, `js-yaml` once decided with David.
