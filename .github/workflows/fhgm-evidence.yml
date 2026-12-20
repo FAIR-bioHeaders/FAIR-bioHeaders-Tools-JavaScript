@@ -1,0 +1,47 @@
+name: FHGM evidence
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    name: Compare all 92 FHGM reports with the candidate engine
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts
+      # Keep the public npm dependency and the native acceptance jobs unchanged.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: FAIR-bioHeaders/FHGM-Specification
+          ref: 42862d9dcbeec8e40b127c1bbf1120f21fe16128 # FHGM-Specification #47
+          path: .candidate/fhgm
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: FAIR-bioHeaders/FAIR-bioHeaders-Tools
+          ref: 9ea6aa83b89146eebc57bebcf31fe86cd62c7584 # Tools #345
+          path: .candidate/tools
+          persist-credentials: false
+      - name: Build the matching Wasm module with the Tools toolchain
+        working-directory: .candidate/tools/crates/fair-bioheaders-tools-wasm
+        run: |
+          rustup target add wasm32-wasip1
+          cargo build --locked --release --target wasm32-wasip1 --target-dir "$RUNNER_TEMP/fhgm"
+      - name: Compare plain, gzip, native and draft evidence with the JS reference
+        run: |
+          node scripts/capability/fhgm-report.mjs .candidate/fhgm \
+            .candidate/tools/crates/fair-bioheaders-tools-wasm \
+            "$RUNNER_TEMP/fhgm/wasm32-wasip1/release/fhcore_wasm.wasm"

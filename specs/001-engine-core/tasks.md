@@ -74,6 +74,7 @@
 - [ ] T029 OD-4 (3): FHGM through the engine once its report is complete (every failing rule, B1, the feature layer); tracked in FAIR-bioHeaders-Tools#326.
   - Candidate: `src/fhgm-engine.js` delegates exact file-local bytes and predecessor bytes. Run
     `node scripts/capability/fhgm-report.mjs FHGM_CHECKOUT WASM_CRATE MODULE` against the reviewed manifest and matching host/module.
+  - The FHGM evidence workflow pins the development suite and the paired Tools host/module source. It checks all 92 selected model verdicts (24 pass, 63 reject, 5 not-run), independently of the public package pin.
   - Keep the JS reference and public V7 path until the evidence-capable package is pinned, external K4 inputs and parsed-history callers are covered, and record-level diagnostics and streaming have passed differential checks.
 - [ ] T030 OD-4 (2) again: C3 through the engine once the parent-link difference is resolved.
 - [ ] T031 OD-4 (4): retire the V7 FHT draft lane in favour of released FHT.

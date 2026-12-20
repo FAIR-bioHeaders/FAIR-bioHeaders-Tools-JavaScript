@@ -102,7 +102,12 @@ function compare(v) {
     modelId: r.modelId, verdict: r.predecessor.verdict,
     detail: r.predecessor.detail.replaceAll('"', "'"),
   }));
-  if (prior) assert.deepEqual(pointers.map((p) => p.verdict), ['unresolvable']);
+  if (prior) {
+    assert.deepEqual(pointers.map((p) => p.verdict), ['unresolvable']);
+    assert.equal(report.model, 'not-run');
+    assert.equal(report.rules.K6.status, 'not-run');
+    assert.equal(report.snapshots[0].rules.K3.status, 'reject');
+  }
   // D3 refuses a skipped successor. JS calls it ambiguous while the
   // checker reserves ambiguity for duplicate snapshot identities.
   if (v.id === 'gap-skip-with-recorded-successor-supplied') {
@@ -111,12 +116,14 @@ function compare(v) {
   }
   assert.deepEqual(report.pointers, prior ? [] : pointers);
   differences.delete(v.id);
+  return report.model;
 }
 
 const failures = [];
+const observed = { pass: 0, reject: 0, 'not-run': 0 };
 for (const v of vectors) {
   try {
-    compare(v);
+    observed[compare(v)]++;
   } catch (error) {
     failures.push(v.id + ': ' + error.message.slice(0, 180));
   }
@@ -129,4 +136,7 @@ assert.throws(() => checkFhgmBytes(engine, gzipSync(sample).subarray(0, -1)), /i
 engine.free();
 assert.deepEqual(failures, []);
 assert.equal(differences.size, 0);
-console.log('92/92 FHGM reports matched with declared differences. Wasm SHA-256', digest(bytes));
+assert.deepEqual(observed, { pass: 24, reject: 63, 'not-run': 5 });
+console.log('92/92 FHGM reports matched with declared differences.', observed);
+console.log('Manifest SHA-256', digest(manifest));
+console.log('Wasm SHA-256', digest(bytes));
