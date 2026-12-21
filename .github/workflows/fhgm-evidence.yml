@@ -32,7 +32,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: FAIR-bioHeaders/FAIR-bioHeaders-Tools
-          ref: 9ea6aa83b89146eebc57bebcf31fe86cd62c7584 # Tools #345
+          ref: 10d65482ad82aec64b1281a200fc09920458f7da # Tools #345
           path: .candidate/tools
           persist-credentials: false
       - name: Build the matching Wasm module with the Tools toolchain
