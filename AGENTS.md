@@ -289,7 +289,7 @@ stated suite manifest against its own pin before scoring anything, and its count
 never added to the shared 319. The user-authorized CI repair on 2026-11-20 refreshed
 FHT contract and suite and FHGM suite deliberately. Current measured evidence is
 FHT **93 pass / 0 fail / 0 not-run** at suite `e6ba1c737c9c`, and FHGM **90 pass /
-0 fail / 2 not-run** at `e8e26d7cb902`. Exact independent artifact pins, prior-pin
+0 fail / 2 not-run** at the prior suite revision, re-pinned at `42862d9dcbee` with the same 92 vector ids and verdicts. Exact independent artifact pins, prior-pin
 history and named abstentions are in provenance and `docs/CONFORMANCE.md`. FHT C1
 requires exact component-to-total arithmetic; partial or ill-typed counts defer to
 schema errors. This repair does not adopt published selection URLs, change the

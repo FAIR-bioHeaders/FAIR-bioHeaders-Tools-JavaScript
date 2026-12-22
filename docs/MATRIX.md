@@ -180,9 +180,9 @@ re-pinned together because the new suite cannot be scored against the old bytes.
 FHGM is the same shape, over three artifacts: the record contract at
 `06176262f9824f26d974a15d8feeebde1fbeb0a8` (sha256 `b7075e5872e0a5ff…`), the transport overlay beside it at
 `019bc29e32ce225791053dd2ce323bb91f304ce1` (sha256 `533b3120f4a86590…`), and the suite
-this build verifies at `e8e26d7cb9024b83e474045291f56a46e57a1ecf` - manifest
-`development/conformance/manifest.json`, sha256 `d42b621165951dc0…`,
-92 vectors across 113389 bytes, labelled B1/K1/K2/K3/K4/K5/K6. Before the
+this build verifies at `42862d9dcbeec8e40b127c1bbf1120f21fe16128` - manifest
+`development/conformance/manifest.json`, sha256 `9827a87492642285…`,
+92 vectors across 113794 bytes, labelled B1/K1/K2/K3/K4/K5/K6. Before the
 re-pin of 2026-11-16 this registry stated no suite revision for FHGM at all, so its
 draft-lane run could only print `UNPINNED`; the guard is the same one and it refuses
 any other suite bytes. That re-pin left the record contract where it was; the

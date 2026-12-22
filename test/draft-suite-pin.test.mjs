@@ -121,7 +121,7 @@ describe('the suite pin on the API', () => {
   it('pins independently measured contract and suite artifacts on 2026-11-20', () => {
     for (const [type, commit, digest, vectors, bytes] of [
       ['FHT', 'e6ba1c737c9caddc53b99a4a107825d7a16a4765', 'd0147d3ad97c0fad0ede94ae76340632a86a160f566b01129e592e643fd77492', 93, 89146],
-      ['FHGM', 'e8e26d7cb9024b83e474045291f56a46e57a1ecf', 'd42b621165951dc0eb94ec80ff1953aae72c62d668e7a88c5b48541e41d26a64', 92, 113389],
+      ['FHGM', '42862d9dcbeec8e40b127c1bbf1120f21fe16128', '9827a8749264228578c60b89fb6189ac9a7643edfac8431a6be615eac8cf0cd4', 92, 113794],
     ]) {
       const pin = draftSuitePin(type);
       const entry = draftEntry(type);

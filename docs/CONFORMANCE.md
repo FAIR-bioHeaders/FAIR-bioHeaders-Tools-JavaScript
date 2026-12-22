@@ -228,7 +228,7 @@ in this library. Native FHGM differs from the historical `x-fhgm-models` extensi
 | FHT suite | `e6ba1c737c9caddc53b99a4a107825d7a16a4765` | `d0147d3ad97c0fad0ede94ae76340632a86a160f566b01129e592e643fd77492` | 89,146 | 93 pass / 0 fail / 0 not-run |
 | FHGM record | `06176262f9824f26d974a15d8feeebde1fbeb0a8` | `b7075e5872e0a5ffce5ae61c590ce182f1f219fa269413cad3b1a966753cfeae` | 11,522 | unchanged bytes |
 | FHGM overlay | `019bc29e32ce225791053dd2ce323bb91f304ce1` | `533b3120f4a86590f1b60a2175487597c99b646b3d092b7818b1f682c6cecf9b` | 3,191 | unchanged bytes; own last-touch revision |
-| FHGM suite | `e8e26d7cb9024b83e474045291f56a46e57a1ecf` | `d42b621165951dc0eb94ec80ff1953aae72c62d668e7a88c5b48541e41d26a64` | 113,389 | 90 pass / 0 fail / 2 not-run of 92 |
+| FHGM suite | `42862d9dcbeec8e40b127c1bbf1120f21fe16128` | `9827a8749264228578c60b89fb6189ac9a7643edfac8431a6be615eac8cf0cd4` | 113,794 | 92 vectors; earlier run recorded 90 pass / 0 fail / 2 not-run at `e8e26d7c`, and the manifest-only re-pin keeps all 92 ids and verdicts |
 
 Total: **183 pass / 0 fail / 2 not-run**. The two named FHGM abstentions are:
 

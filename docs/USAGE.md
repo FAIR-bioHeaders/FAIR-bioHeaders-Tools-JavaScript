@@ -186,8 +186,8 @@ draftSuitePin('FHT');
 //   bytes: 89146, vectors: 93, rules: ['C1', 'C2', 'C3'] }
 draftSuitePin('FHGM');
 // { type: 'FHGM', repository: 'FHGM-Specification', stated: true, partial: false,
-//   commit: 'e8e26d7c…', manifest: 'development/conformance/manifest.json',
-//   sha256: 'd42b6211…', bytes: 113389, vectors: 92,
+//   commit: '42862d9d…', manifest: 'development/conformance/manifest.json',
+//   sha256: '9827a874…', bytes: 113794, vectors: 92,
 //   rules: ['B1', 'K1', 'K2', 'K3', 'K4', 'K5', 'K6'] }
 
 const reading = await inspectFile('rna.fht.fasta', { drafts: ['FHT'] });

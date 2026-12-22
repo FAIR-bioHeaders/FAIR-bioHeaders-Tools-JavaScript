@@ -175,7 +175,7 @@ separate pair of pins, because a suite and its contract move at different times:
 | Draft | Suite commit | Suite manifest | SHA-256 | Vectors |
 | --- | --- | --- | --- | --- |
 | FHT | `e6ba1c737c9caddc53b99a4a107825d7a16a4765` | `conformance/manifest.json` | `d0147d3ad97c0fad0ede94ae76340632a86a160f566b01129e592e643fd77492` | 93 |
-| FHGM | `e8e26d7cb9024b83e474045291f56a46e57a1ecf` | `development/conformance/manifest.json` | `d42b621165951dc0eb94ec80ff1953aae72c62d668e7a88c5b48541e41d26a64` | 92 |
+| FHGM | `42862d9dcbeec8e40b127c1bbf1120f21fe16128` | `development/conformance/manifest.json` | `9827a8749264228578c60b89fb6189ac9a7643edfac8431a6be615eac8cf0cd4` | 92 |
 
 A count is a note about a digest, never the thing being pinned: `scripts/ci/suite-pin.mjs`
 refuses a manifest that does not digest to the recorded value, and refuses one that does
@@ -295,7 +295,7 @@ With the V7 lane requested, the JavaScript lane is exercised against the two
 development suites that own the drafts, each verified against its own pin before
 anything is scored: **183 pass, 0 fail, 2 not-run across 185 development vectors**,
 measured 2026-11-20. FHT is **93/93** at suite `e6ba1c737c9c`; FHGM is **90 pass / 0
-fail / 2 not-run** at `e8e26d7cb902`. The two abstentions name unavailable K4
+fail / 2 not-run** at the prior suite revision, re-pinned at `42862d9dcbee` with the same 92 vector ids and verdicts. The two abstentions name unavailable K4
 evidence and a GFF3-validator-owned rejection; neither is counted as a pass. These
 results never add to the 319. Full breakdown, and the list of what is not implemented
 or claimed: [`docs/CONFORMANCE.md`](docs/CONFORMANCE.md), and
