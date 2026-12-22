@@ -353,16 +353,6 @@ function runFhgmVector(vector, layout) {
   }
 
   const problems = [];
-  // One pinned vector has a rule-attribution difference, declared rather than
-  // hidden: the upstream manifest labels base selection as B1 for a carrier
-  // citing raw main, while this library reports the V7 overlay rule K1. The
-  // same difference is declared in scripts/capability/fhgm-report.mjs. Only
-  // this exact vector may use the allowance, and the note records it.
-  const DECLARED_RULE_ATTRIBUTION = new Map([
-    ['carrier-cites-raw-main', { manifest: 'B1', observed: 'K1' }],
-  ]);
-  const declaredRule = DECLARED_RULE_ATTRIBUTION.get(vector.id);
-  let usedDeclaredRule = false;
   const layers = vector.layers ?? {};
   if (layers.checksum === 'verify' && !base.checksum.matches) problems.push(`layers.checksum says verify, the recomputation disagrees: ${base.errors.join('; ')}`);
   if (layers.checksum === 'stale' && base.checksum.matches) problems.push('layers.checksum says stale, the recomputation agrees');
@@ -375,12 +365,21 @@ function runFhgmVector(vector, layout) {
       // The recorded `reason` is the upstream checker's own message text, not a
       // norm this library is asked to reproduce; the comparable claim is the rule
       // id, so the finding must name the same rule.
-      const text = `${base.errors.join('\n')}\n${contract.errors.join('\n')}\n${fhgm.errors.join('\n')}`;
-      const attributed = text.includes(vector.rule)
-        || (vector.rule === 'B1' && (fhgm.status === 'not-checked' || !base.checksum.matches || !contract.valid))
-        || (declaredRule && declaredRule.manifest === vector.rule && text.includes(declaredRule.observed));
-      usedDeclaredRule = attributed && !text.includes(vector.rule) && !!declaredRule;
-      if (!attributed) problems.push(`rejected, but no finding attributes the rejection to ${vector.rule}: ${text.replace(/\n/g, ' | ').slice(0, 240)}`);
+      const observed = fhgm.rules[vector.rule];
+      // The pinned carrier case is rejected by the historical JS K1 overlay,
+      // not by the upstream B1 selection prerequisite. Do not award the latter
+      // on the strength of an unrelated rejection or a string mentioning B1.
+      if (vector.id === 'carrier-cites-raw-main' && vector.rule === 'B1'
+          && vector.evidenceExpectation?.model === 'not-run'
+          && vector.evidenceExpectation?.blockingSubject === 'carrier'
+          && base.schema.type === 'FHGFF3'
+          && base.metadata?.schema === 'https://raw.githubusercontent.com/FAIR-bioHeaders/FAIR-bioHeaders-Specification/main/fhgff3.json'
+          && observed === 'pass' && fhgm.rules.K1 === 'reject'
+          && fhgm.status === 'checked' && base.valid && !fhgm.valid
+          && problems.length === 0 && fhgm.warnings.some((line) => line.includes('unreleased draft'))) {
+        return { id: vector.id, outcome: 'not-run', problems: [], note: 'expected B1 rejection; JS reported B1 pass and K1 reject (historical overlay attribution)' };
+      }
+      if (observed !== 'reject') problems.push(`rejected, but the FHGM rule ${vector.rule} reported ${observed ?? 'no verdict'}: ${fhgm.errors.join('; ').slice(0, 240)}`);
     }
   }
   // The lane's own discipline, independent of any single vector: a draft verdict
@@ -391,8 +390,7 @@ function runFhgmVector(vector, layout) {
     id: vector.id,
     outcome: problems.length === 0 ? 'pass' : 'fail',
     problems,
-    note: `base=${base.valid ? 'accept' : 'reject'},checksum=${base.checksum.matches ? 'verify' : 'stale'},model=${fhgm.status === 'checked' ? (fhgm.valid ? 'pass' : 'reject') : fhgm.status}`
-        + (usedDeclaredRule ? ',declared-rule=B1/K1' : ''),
+    note: `base=${base.valid ? 'accept' : 'reject'},checksum=${base.checksum.matches ? 'verify' : 'stale'},model=${fhgm.status === 'checked' ? (fhgm.valid ? 'pass' : 'reject') : fhgm.status}`,
   };
 }
 

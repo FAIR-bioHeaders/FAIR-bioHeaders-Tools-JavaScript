@@ -293,10 +293,12 @@ against an expectation computed independently of both readers; see [`docs/CONFOR
 
 With the V7 lane requested, the JavaScript lane is exercised against the two
 development suites that own the drafts, each verified against its own pin before
-anything is scored: **183 pass, 0 fail, 2 not-run across 185 development vectors**,
-measured 2026-11-20. FHT is **93/93** at suite `e6ba1c737c9c`; FHGM is **90 pass / 0
-fail / 2 not-run** at the prior suite revision, re-pinned at `42862d9dcbee` with the same 92 vector ids and verdicts. The two abstentions name unavailable K4
-evidence and a GFF3-validator-owned rejection; neither is counted as a pass. These
+anything is scored: **182 pass, 0 fail, 3 not-run across 185 development vectors**,
+measured locally 2026-12-22 with Node 24. FHT is **93/93** at suite `e6ba1c737c9c`;
+FHGM is **89 pass / 0 fail / 3 not-run** at suite `42862d9dcbee`. The abstentions
+name unavailable K4 evidence, a GFF3-validator-owned rejection, and upstream B1
+selection rejection that this reader instead attributes to its historical K1
+overlay. None is counted as a pass. These
 results never add to the 319. Full breakdown, and the list of what is not implemented
 or claimed: [`docs/CONFORMANCE.md`](docs/CONFORMANCE.md), and
 [`docs/USAGE.md`](docs/USAGE.md) for recipes.
