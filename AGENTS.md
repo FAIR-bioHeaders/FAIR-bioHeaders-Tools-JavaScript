@@ -287,10 +287,13 @@ The draft-lane run is *labelled draft evidence*, not acceptance: it reads the
 development suites that live in the repositories owning FHT and FHGM, verifies each
 stated suite manifest against its own pin before scoring anything, and its counts are
 never added to the shared 319. The user-authorized CI repair on 2026-11-20 refreshed
-FHT contract and suite and FHGM suite deliberately. Current measured evidence is
-FHT **93 pass / 0 fail / 0 not-run** at suite `e6ba1c737c9c`, and FHGM **90 pass /
-0 fail / 2 not-run** at `e8e26d7cb902`. Exact independent artifact pins, prior-pin
-history and named abstentions are in provenance and `docs/CONFORMANCE.md`. FHT C1
+FHT contract and suite and FHGM suite deliberately. The exact pinned rerun on
+2026-12-22 with Node 24 measured
+FHT **93 pass / 0 fail / 0 not-run** at suite `e6ba1c737c9c`, and FHGM **89 pass /
+0 fail / 3 not-run** at `42862d9dcbee`. The raw-main carrier's upstream B1
+expectation is not scored as a pass when the historical JavaScript overlay rejects
+under K1 instead. Exact independent artifact pins, prior-pin history and named
+abstentions are in provenance and `docs/CONFORMANCE.md`. FHT C1
 requires exact component-to-total arithmetic; partial or ill-typed counts defer to
 schema errors. This repair does not adopt published selection URLs, change the
 released registry, or widen FHGM feature-layer support. FHGM's K4 runs

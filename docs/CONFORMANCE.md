@@ -216,7 +216,7 @@ the engine (no draft lane) reads as FHR. With the released counterpart parent th
 engine answers `checked-fail`. `verifyParentLinks` therefore stays JavaScript, and
 the difference is declared so that a change in either is noticed.
 
-## Draft-lane evidence — measured 2026-11-20
+## Draft-lane evidence — remeasured locally 2026-12-22 (Node 24)
 
 These consumer development lanes run in JavaScript, require explicit V7 opt-in and
 stay out of the shared 319-vector ledger. Family publication does not adopt a released selection
@@ -228,9 +228,11 @@ in this library. Native FHGM differs from the historical `x-fhgm-models` extensi
 | FHT suite | `e6ba1c737c9caddc53b99a4a107825d7a16a4765` | `d0147d3ad97c0fad0ede94ae76340632a86a160f566b01129e592e643fd77492` | 89,146 | 93 pass / 0 fail / 0 not-run |
 | FHGM record | `06176262f9824f26d974a15d8feeebde1fbeb0a8` | `b7075e5872e0a5ffce5ae61c590ce182f1f219fa269413cad3b1a966753cfeae` | 11,522 | unchanged bytes |
 | FHGM overlay | `019bc29e32ce225791053dd2ce323bb91f304ce1` | `533b3120f4a86590f1b60a2175487597c99b646b3d092b7818b1f682c6cecf9b` | 3,191 | unchanged bytes; own last-touch revision |
-| FHGM suite | `e8e26d7cb9024b83e474045291f56a46e57a1ecf` | `d42b621165951dc0eb94ec80ff1953aae72c62d668e7a88c5b48541e41d26a64` | 113,389 | 90 pass / 0 fail / 2 not-run of 92 |
+| FHGM suite | `42862d9dcbeec8e40b127c1bbf1120f21fe16128` | `9827a8749264228578c60b89fb6189ac9a7643edfac8431a6be615eac8cf0cd4` | 113,794 | 92 vectors; 89 pass / 0 fail / 3 not-run |
 
-Total: **183 pass / 0 fail / 2 not-run**. The two named FHGM abstentions are:
+Total: **182 pass / 0 fail / 3 not-run**. The [previous CI run](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Tools-JavaScript/actions/runs/51114381513/job/157842914698) at `e2dc041` reported 90 FHGM passes / 2 not-run, but counted the B1/K1 attribution difference as a pass. The corrected scorer uses the FHGM result's structured rule verdicts, not concatenated diagnostic text. The three named FHGM abstentions are:
+
+- `carrier-cites-raw-main`: upstream requires B1 rejection; this reader reports B1 pass and K1 reject. No B1 pass credit is awarded.
 
 - `feature-inventory-complete-empty`: K4 is not checked without a usable feature layer.
 - `feature-target-bare-parent`: `layers.gff3: reject` belongs to gff3-validator.

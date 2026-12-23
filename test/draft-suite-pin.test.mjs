@@ -25,6 +25,7 @@ import { describe, it } from 'node:test';
 import * as publicApi from '../src/index.js';
 import { DRAFT_TYPES, draftEntry, draftSuitePin } from '../src/drafts.js';
 import { draftTreeWith, removeDraftTree } from '../testutil/draft-tree.mjs';
+import { buildFhgff3File, fhgmHeader } from '../testutil/fixtures.mjs';
 import { manifestPathIn, sha256File, verifyAgainst, verifySuitePin } from '../scripts/ci/suite-pin.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -121,7 +122,7 @@ describe('the suite pin on the API', () => {
   it('pins independently measured contract and suite artifacts on 2026-11-20', () => {
     for (const [type, commit, digest, vectors, bytes] of [
       ['FHT', 'e6ba1c737c9caddc53b99a4a107825d7a16a4765', 'd0147d3ad97c0fad0ede94ae76340632a86a160f566b01129e592e643fd77492', 93, 89146],
-      ['FHGM', 'e8e26d7cb9024b83e474045291f56a46e57a1ecf', 'd42b621165951dc0eb94ec80ff1953aae72c62d668e7a88c5b48541e41d26a64', 92, 113389],
+      ['FHGM', '42862d9dcbeec8e40b127c1bbf1120f21fe16128', '9827a8749264228578c60b89fb6189ac9a7643edfac8431a6be615eac8cf0cd4', 92, 113794],
     ]) {
       const pin = draftSuitePin(type);
       const entry = draftEntry(type);
@@ -486,5 +487,56 @@ describe('the draft-lane runner refuses to score a layer it cannot judge', () =>
       rmSync(dir, { recursive: true, force: true });
       removeDraftTree(tree);
     }
+  });
+});
+
+
+describe('FHGM rule attribution must use the structured rule verdict', () => {
+  const rawMain = 'https://raw.githubusercontent.com/FAIR-bioHeaders/FAIR-bioHeaders-Specification/main/fhgff3.json';
+  function score(bytes, { id = 'carrier-cites-raw-main', checksum = 'verify' } = {}) {
+    const manifest = { vectors: [{ id, expected: 'invalid', rule: 'B1', file: 'vectors/carrier.gff3', evidenceExpectation: { model: 'not-run', blockingSubject: 'carrier' }, layers: { base: 'accept', checksum, gff3: 'accept', model: 'reject' } }] };
+    const manifestBytes = Buffer.from(`${JSON.stringify(manifest)}\n`);
+    const tree = draftTreeWith((reg) => Object.assign(reg.drafts.FHGM, {
+      suiteCommit: 'c'.repeat(40), suiteManifest: 'development/conformance/manifest.json',
+      suiteManifestSha256: digest(manifestBytes), suiteManifestBytes: manifestBytes.length, suiteVectors: 1,
+    }));
+    const dir = checkoutWith('development/conformance/manifest.json', manifestBytes);
+    try {
+      const vectorDir = join(dir, 'development/conformance/vectors');
+      mkdirSync(vectorDir, { recursive: true });
+      writeFileSync(join(vectorDir, 'carrier.gff3'), bytes);
+      return spawnSync(process.execPath, [join(tree.dir, 'scripts/capability/draft-vectors.mjs'), '--fhgm', dir], { cwd: tree.dir, encoding: 'utf8' });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+      removeDraftTree(tree);
+    }
+  }
+
+  it('abstains on the pinned B1/K1 attribution difference, not on unrelated vectors', () => {
+    const { bytes } = buildFhgff3File(fhgmHeader({ header: { schema: rawMain } }));
+    const abstain = score(bytes);
+    assert.equal(abstain.status, 0, abstain.stdout + abstain.stderr);
+    assert.match(abstain.stdout, /FHGM: 0 pass, 0 fail, 1 not-run/);
+    assert.match(abstain.stdout, /expected B1 rejection; JS reported B1 pass and K1 reject/);
+    const wrong = score(bytes, { id: 'another-carrier' });
+    assert.equal(wrong.status, 1, wrong.stdout + wrong.stderr);
+    assert.match(wrong.stdout + wrong.stderr, /FHGM rule B1 reported pass/);
+  });
+
+  it('fails rather than abstains when the pinned id has no K1 rejection', () => {
+    const { bytes } = buildFhgff3File(fhgmHeader({ models: [{ modelId: 'not-valid' }] }));
+    const result = score(bytes);
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.match(result.stdout + result.stderr, /FHGM rule B1 reported pass/);
+    assert.doesNotMatch(result.stdout, /historical overlay attribution/);
+  });
+
+  it('scores a genuine B1 rejection without claiming the K1 attribution difference', () => {
+    const { bytes } = buildFhgff3File(fhgmHeader({ header: { schema: rawMain } }));
+    const stale = Buffer.concat([Buffer.from(bytes), Buffer.from('# extra byte\n')]);
+    const result = score(stale, { checksum: 'stale' });
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.match(result.stdout, /FHGM: 1 pass, 0 fail, 0 not-run/);
+    assert.doesNotMatch(result.stdout, /historical overlay attribution|declared-rule/);
   });
 });
