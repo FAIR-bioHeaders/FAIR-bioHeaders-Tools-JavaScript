@@ -2,7 +2,7 @@
 
 Read, check and strip [FAIR-bioHeaders](https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Specification)
 metadata headers — FHR in reference-genome FASTA and GFA, FHP in protein FASTA,
-FHGFF3 in GFF3, FHT in transcriptome FASTA — from JavaScript on Node.js.
+FHGFF3 in GFF3, FHT in transcriptome FASTA — from JavaScript on Node.js, with a browser-safe entry for metadata validation (see Browser use).
 
 A FAIR-bioHeaders header is a block of YAML lines at the top of a data file
 (`;~key: value` in FASTA, `#~key: value` in GFA and GFF3). The metadata validates
@@ -91,6 +91,53 @@ npm install 'git+https://github.com/FAIR-bioHeaders/FAIR-bioHeaders-Tools-JavaSc
 
 Requires Node.js 20 or later (`node:crypto`'s `sha512-256`, `node:test` for the
 test suite). Development is on Node.js 24 (`.nvmrc`).
+
+## Browser use: metadata validation
+
+One operation is exposed for browsers, through a separate entry so the Node API
+and its import graph stay exactly as they are:
+
+```js
+import { configureEngine, validateMetadata } from 'fair-bioheaders/browser';
+
+// The page serves both files from its own origin: no CDN, no runtime fetch by
+// this library, nothing leaves the browser.
+const wasm = new Uint8Array(await (await fetch('./vendor/fhcore.wasm')).arrayBuffer());
+await configureEngine({ wasm, coreVersion: '0.9.0' }); // must be the pinned pair
+
+const reading = await validateMetadata(record);   // JSON or YAML text, or an object
+if (reading.outcome === 'valid') { /* reading.selection names the contract */ }
+```
+
+`configureEngine` runs the same identity check as Node — npm version, Wasm
+interface, engine and ABI versions, bundled Specification commit and the
+SHA-256 of the bytes — against `.github/engine-pin.json`, and rejects anything
+else with an `EngineError` (code `8`); a rejected load is forgotten, so a later
+correct pair still works. `validateMetadata` returns the same `Reading` the Node
+entry returns, produced by the same code (`src/metadata.js`, `src/report.js`):
+validation runs in the shared Rust/Wasm engine, with no JavaScript fallback and
+no second validator, and `unsupported` (rule V4) stays distinct from `invalid`.
+The browser entry is `validateMetadata` only: file reading, streams, checksum
+verification of real files, strip, and the rule-V7 draft lane remain Node-side
+until each gets its own browser audit. `test/browser-graph.test.mjs` fails if a
+Node-only module ever enters this entry's static import graph.
+
+A page with no bundler resolves the two bare specifiers with an import map:
+
+```html
+<script type="importmap">
+{ "imports": {
+    "fair-bioheaders/browser": "/vendor/fair-bioheaders/src/browser.js",
+    "@fair-bioheaders/core":   "/vendor/core/index.js"
+} }
+</script>
+```
+
+with the `@fair-bioheaders/core` files (`index.js`, `fhcore.wasm`) and this
+package's `src/` copied from the exact pinned releases. This is the wrapper's
+browser entry, not the website's validator: what a page does with the result —
+including the table-builder integration — belongs to
+[fair-bioheaders.github.io#114](https://github.com/FAIR-bioHeaders/fair-bioheaders.github.io/issues/114).
 
 ## Container candidate
 

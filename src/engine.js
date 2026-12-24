@@ -17,14 +17,13 @@
  *   new one;
  * - there is no fallback: when the engine cannot be loaded or does not match
  *   the pin, the call rejects with an `EngineError`, and nothing reads the file
- *   another way.
+ *   another way;
+ * - the Node-only APIs above are reached only through `defaultLoader`, via
+ *   dynamic import; `src/browser.js` installs a Wasm-bytes loader through
+ *   {@link installLoader} and the identity check runs unchanged.
  *
  * @module engine
  */
-
-import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
-import { createRequire } from 'node:module';
 
 import { FhCore, FhError, WASM_INTERFACE } from '@fair-bioheaders/core';
 
@@ -66,9 +65,8 @@ export class EngineError extends Error {
 
 const ERROR_NAMES = ['ok', 'null-arg', 'invalid-handle', 'invalid-argument', 'range', 'state', 'io', 'cancelled', 'incompatible', 'internal'];
 
-const require = createRequire(import.meta.url);
-
-/** How an instance is obtained; replaced only by the loader tests. */
+/** How an instance is obtained; replaced by the loader tests, by Node wiring
+ * through `src/index.js`, and by the browser entry's `configureEngine`. */
 let loader = defaultLoader;
 /** @type {Promise<EngineState>|null} */
 let pending = null;
@@ -98,11 +96,38 @@ let loadCount = 0;
  * @returns {Promise<{core: import('@fair-bioheaders/core').FhCore, wasmSha256: string, version: string}>}
  */
 async function defaultLoader() {
+  // Node-only APIs, imported only on the Node path (the browser entry installs
+  // its own loader before the engine is ever used, so this function is dead
+  // code in the browser graph and the dynamic specifiers are never evaluated).
+  const [{ readFile }, { createRequire }] = await Promise.all([
+    import('node:fs/promises'),
+    import('node:module'),
+  ]);
+  const require = createRequire(import.meta.url);
   const bytes = await readFile(require.resolve('@fair-bioheaders/core/fhcore.wasm'));
-  const wasmSha256 = createHash('sha256').update(bytes).digest('hex');
+  const wasmSha256 = await sha256Hex(bytes);
   const { version } = require('@fair-bioheaders/core/package.json');
   const core = await FhCore.load(bytes);
   return { core, wasmSha256, version };
+}
+
+/** Lower-case hex SHA-256 of `bytes`, WebCrypto: identical in Node and browser. */
+export async function sha256Hex(bytes) {
+  const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * Replace the engine loader (and forget any loaded instance). Used by
+ * `src/browser.js` through `configureEngine`, and by the loader tests; a
+ * general API, not only a test hook: it is how a host supplies its own
+ * trusted bytes without Node APIs.
+ *
+ * @param {(() => Promise<{core: import('@fair-bioheaders/core').FhCore, wasmSha256: string, version: string}>) | null} next
+ */
+export function installLoader(next) {
+  loader = next ?? defaultLoader;
+  pending = null;
 }
 
 /**
@@ -225,8 +250,7 @@ function asEngineError(error, context) {
 export const testing = Object.freeze({
   /** @param {typeof defaultLoader | null} next */
   setLoader(next) {
-    loader = next ?? defaultLoader;
-    pending = null;
+    installLoader(next);
   },
   reset() {
     pending = null;
