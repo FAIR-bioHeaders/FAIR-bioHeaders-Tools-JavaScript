@@ -57,7 +57,8 @@ export { validateMetadata } from './metadata.js';
  * @throws {TypeError} on a missing argument of the wrong type
  * @throws {EngineError} when the instance is not the pinned engine build
  */
-export async function configureEngine({ wasm, coreVersion } = {}) {
+export async function configureEngine(source) {
+  const { wasm, coreVersion } = source ?? {};
   if (!(wasm instanceof Uint8Array)) throw new TypeError('configureEngine needs the Wasm bytes as a Uint8Array');
   if (wasm.byteLength === 0) throw new TypeError('configureEngine needs non-empty Wasm bytes');
   if (typeof coreVersion !== 'string' || coreVersion.length === 0) {

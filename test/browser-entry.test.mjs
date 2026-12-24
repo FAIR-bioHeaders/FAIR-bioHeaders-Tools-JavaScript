@@ -41,6 +41,7 @@ const CASES = [
 test('configureEngine argument guards', async () => {
   const goodBytes = await wasmBytes();
   await assert.rejects(() => configureEngine(), TypeError);
+  await assert.rejects(() => configureEngine(null), TypeError);
   await assert.rejects(() => configureEngine({ wasm: 'bytes', coreVersion: pinnedVersion }), TypeError);
   await assert.rejects(() => configureEngine({ wasm: new Uint8Array(0), coreVersion: pinnedVersion }), TypeError);
   await assert.rejects(() => configureEngine({ wasm: goodBytes }), TypeError);
