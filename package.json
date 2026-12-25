@@ -1,7 +1,7 @@
 {
   "name": "fair-bioheaders",
   "version": "0.0.0",
-  "description": "Read, validate and strip FAIR-bioHeaders (FHR, FHP, FHGFF3, FHT) headers on Node.js through the shared FAIR-bioHeaders engine (@fair-bioheaders/core, WebAssembly); an opt-in rule-V7 lane reads the FHT draft and historical FHGM against digest-pinned bytes",
+  "description": "Read, validate and strip FAIR-bioHeaders (FHR, FHP, FHGFF3, FHT) headers on Node.js through the shared FAIR-bioHeaders engine (@fair-bioheaders/core, WebAssembly), with a browser-safe entry for metadata validation; an opt-in rule-V7 lane reads the FHT draft and historical FHGM against digest-pinned bytes",
   "type": "module",
   "license": "MPL-2.0",
   "repository": {
@@ -35,6 +35,7 @@
   "main": "./src/index.js",
   "exports": {
     ".": "./src/index.js",
+    "./browser": "./src/browser.js",
     "./package.json": "./package.json"
   },
   "files": [
